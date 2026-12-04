@@ -1,7 +1,26 @@
-import type { paths } from "@/lib/types/api.generated";
+import type { components, paths } from "@/lib/types/api.generated";
 
-export type HealthResponse =
-  paths["/api/v1/health"]["get"]["responses"][200]["content"]["application/json"];
+export type HealthResponse = components["schemas"]["HealthResponse"];
+export type LoginRequest = components["schemas"]["LoginRequest"];
+export type UserPublic = components["schemas"]["UserPublic"];
+export type AuthMessageResponse = components["schemas"]["AuthMessageResponse"];
+export type ProductListResponse = components["schemas"]["ProductListResponse"];
+export type ProductItem = components["schemas"]["ProductItem"];
+export type ComplaintUploadResponse = components["schemas"]["ComplaintUploadResponse"];
+export type ComplaintListItem = components["schemas"]["ComplaintListItem"];
+export type ComplaintListResponse = components["schemas"]["ComplaintListResponse"];
+export type ComplaintGroupedResponse = components["schemas"]["ComplaintGroupedResponse"];
+export type ComplaintDetailResponse = components["schemas"]["ComplaintDetailResponse"];
+export type ComplaintHistoryResponse = components["schemas"]["ComplaintHistoryResponse"];
+export type ComplaintCategory = components["schemas"]["ComplaintCategory"];
+export type ComplaintPriority = components["schemas"]["ComplaintPriority"];
+export type ComplaintStatus = components["schemas"]["ComplaintStatus"];
+export type ProcessingState = components["schemas"]["ProcessingState"];
+export type ComplaintSortField = components["schemas"]["ComplaintSortField"];
+
+export type ComplaintFilterQuery = NonNullable<
+  paths["/api/v1/complaints"]["get"]["parameters"]["query"]
+>;
 
 export class ApiError extends Error {
   readonly status: number;
@@ -14,8 +33,19 @@ export class ApiError extends Error {
   }
 }
 
-function getApiBaseUrl(): string {
+export function getApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+}
+
+function buildQueryString(params: Record<string, string | number | undefined | null>): string {
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && String(value).trim() !== "") {
+      sp.set(key, String(value));
+    }
+  }
+  const qs = sp.toString();
+  return qs ? `?${qs}` : "";
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -53,5 +83,78 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const apiClient = {
   getHealth(): Promise<HealthResponse> {
     return request<HealthResponse>("/health", { method: "GET", cache: "no-store" });
+  },
+
+  login(body: LoginRequest): Promise<AuthMessageResponse> {
+    return request<AuthMessageResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+
+  logout(): Promise<AuthMessageResponse> {
+    return request<AuthMessageResponse>("/auth/logout", {
+      method: "POST",
+    });
+  },
+
+  getMe(): Promise<UserPublic> {
+    return request<UserPublic>("/auth/me", { method: "GET", cache: "no-store" });
+  },
+
+  listProducts(): Promise<ProductListResponse> {
+    return request<ProductListResponse>("/products", { method: "GET" });
+  },
+
+  uploadComplaint(formData: FormData): Promise<ComplaintUploadResponse> {
+    return request<ComplaintUploadResponse>("/complaints", {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  listComplaints(query: ComplaintFilterQuery = {}): Promise<ComplaintListResponse> {
+    const qs = buildQueryString(query as Record<string, string | number | undefined>);
+    return request<ComplaintListResponse>(`/complaints${qs}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  },
+
+  listGroupedComplaints(
+    query: Omit<ComplaintFilterQuery, "sort" | "page" | "page_size"> = {},
+  ): Promise<ComplaintGroupedResponse> {
+    const qs = buildQueryString(query as Record<string, string | number | undefined>);
+    return request<ComplaintGroupedResponse>(`/complaints/grouped${qs}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  },
+
+  getComplaintDetail(id: string): Promise<ComplaintDetailResponse> {
+    return request<ComplaintDetailResponse>(`/complaints/${id}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  },
+
+  updateComplaintStatus(id: string, status: ComplaintStatus): Promise<ComplaintDetailResponse> {
+    return request<ComplaintDetailResponse>(`/complaints/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  retryComplaint(id: string): Promise<ComplaintUploadResponse> {
+    return request<ComplaintUploadResponse>(`/complaints/${id}/retry`, {
+      method: "POST",
+    });
+  },
+
+  getExportCsvUrl(
+    query: Omit<ComplaintFilterQuery, "sort" | "page" | "page_size"> = {},
+  ): string {
+    const qs = buildQueryString(query as Record<string, string | number | undefined>);
+    return `${getApiBaseUrl()}/complaints/export.csv${qs}`;
   },
 };

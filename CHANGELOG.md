@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+### Added
+- **Phase 5:** Complaint query/management API endpoints (`GET /api/v1/complaints` with filters/sort/pagination, `GET /api/v1/complaints/grouped`, `GET /api/v1/complaints/{id}`, `GET /api/v1/complaints/{id}/audio` with AES-256-GCM chunked HTTP `Range` decryption, `PATCH /api/v1/complaints/{id}/status` writing `status_history`, `PATCH /api/v1/complaints/{id}/analysis` preserving `ai_original` and writing `audit_log`, `GET /api/v1/complaints/{id}/history`, `GET /api/v1/complaints/export.csv`, and `GET /api/v1/products`), plus updated API docs.
+- **Phase 6:** Next.js 14 App Router UI with calm neutral-gray + single green-accent design: public voice recording upload page, admin login + middleware route guard, slim sidebar admin shell with dark mode toggle, TanStack Table complaints list with sorting/pagination, Product → Category collapsible grouped view, full filter bar, and CSV export link.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
