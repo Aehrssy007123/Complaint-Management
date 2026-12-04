@@ -42,16 +42,16 @@ flowchart LR
    ```bash
    make up
    ```
-3. Run database migrations, seed the admin user, and optionally load 25 sample multilingual complaints:
+3. Run database migrations, seed the admin user, and optionally load 25 sample multilingual complaints inside the `api` container:
    ```bash
-   make migrate
-   make seed-admin
-   make seed
+   make migrate      # docker compose run --rm api alembic upgrade head
+   make seed-admin   # docker compose run --rm api python scripts/seed_admin.py
+   make seed         # docker compose run --rm api python scripts/seed.py
    ```
 4. Verify the API health check and configured LLM key:
    ```bash
    curl http://localhost:8000/api/v1/health
-   make check-llm
+   make check-llm    # docker compose run --rm api python scripts/check_llm.py
    ```
 
 ## Environment Variables

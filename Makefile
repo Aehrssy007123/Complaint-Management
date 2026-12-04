@@ -31,19 +31,19 @@ test:
 	cd apps/web && npm run build
 
 migrate:
-	cd apps/api && alembic upgrade head
+	docker compose run --rm api alembic upgrade head
 
 seed-admin:
-	cd apps/api && python -m scripts.seed_admin
+	docker compose run --rm api python scripts/seed_admin.py
 
 seed:
-	cd apps/api && python -m scripts.seed
+	docker compose run --rm api python scripts/seed.py
 
 evaluate:
-	cd apps/api && python -m scripts.evaluate
+	docker compose run --rm api python scripts/evaluate.py
 
 check-llm:
-	cd apps/api && python -m scripts.check_llm
+	docker compose run --rm api python scripts/check_llm.py
 
 openapi:
 	cd apps/api && python -m scripts.export_openapi
