@@ -7,11 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
-- Phase 1 monorepo scaffold (`apps/api`, `apps/web`, `catalog`, `docs`, `.github`).
-- Root `.env.example`, `docker-compose.yml` (postgres+pgvector, redis, api, worker, web), and `Makefile`.
-- Strict `pydantic-settings` root `.env` loader (`apps/api/app/core/config.py`) with fail-fast validation.
-- Versioned health endpoint (`GET /api/v1/health`) with CORS and security headers.
-- Next.js App Router TypeScript scaffold (`apps/web`) with typed `lib/api-client.ts`.
-- Documentation skeleton, Mermaid architecture overview, initial ADRs (`0001`–`0004`), and auto-generated `docs/guides/environment.md`.
-- GitHub Actions CI skeleton and PR template with `docs/ai/` enforcement check.
+- **Phase 1:** Monorepo scaffold (`apps/api`, `apps/web`, `catalog/products.yaml`, `docs/`), root `.env.example`, `docker-compose.yml`, `Makefile`, CI skeleton with `docs/ai/` guard, initial ADRs (`0001`–`0004`), and `GET /api/v1/health`.
+- **Phase 2:** PostgreSQL 16 + `pgvector` schema and Alembic initial migration (`users`, `complaints`, `status_history`, `audit_log`), `MultiFernet` `EncryptedText` column encryption, seekable chunked AES-256-GCM audio encryption at rest, Argon2id + JWT `httpOnly` cookie auth (`login`, `logout`, `me`), admin seed script, and `docs/architecture/security.md`.
+- **Phase 3:** Public rate-limited `POST /api/v1/complaints` upload endpoint (size, MIME, magic-byte validation, AES-256-GCM encryption, `202 Accepted`), `POST /api/v1/complaints/{id}/retry`, `LocalStorageAdapter` + SigV4 `S3StorageAdapter`, `FasterWhisperSTTAdapter` (local VAD + English/Hindi/Marathi/Hinglish detection + local translation) + `OpenAIWhisperSTTAdapter`, RQ worker + Redis pub/sub SSE events, and AI docs (`pipeline.md`, `speech-to-text.md`, `failure-handling.md`).

@@ -14,13 +14,13 @@ Every AI capability in this repository is documented under `docs/ai/` using the 
 10. **Tests**
 11. **Version history**
 
-## Planned Documents (Added in Phases 3–9)
+## AI Feature Documents
 
-| Document | Phase | Description |
+| Document | Status / Phase | Description |
 | --- | --- | --- |
-| `pipeline.md` | Phase 3 | End-to-end async upload-to-done orchestration & SSE events |
-| `speech-to-text.md` | Phase 3 | `faster-whisper` local transcription, VAD, segments, translation |
-| `failure-handling.md` | Phase 3 | Failure states, safe messages, and retry flow |
+| [pipeline.md](pipeline.md) | Phase 3 | End-to-end async upload-to-done orchestration & SSE events |
+| [speech-to-text.md](speech-to-text.md) | Phase 3 | `faster-whisper` local transcription, VAD, segments, translation |
+| [failure-handling.md](failure-handling.md) | Phase 3 | Failure states, safe messages, and retry flow |
 | `complaint-analysis.md` | Phase 4 | LLM extraction schema, category definitions & edge cases |
 | `prompts.md` | Phase 4 | Prompt version history and change log |
 | `product-normalization.md` | Phase 4 | Mapping extracted names to `catalog/products.yaml` |
