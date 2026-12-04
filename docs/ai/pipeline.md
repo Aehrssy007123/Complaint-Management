@@ -39,11 +39,9 @@ sequenceDiagram
     RQ->>DB: Save encrypted transcripts, segments, language, state -> analyzing
     RQ->>RQ: Publish SSE 'analyzing'
     RQ->>LLM: Analyze English transcript (optional phone redaction)
-    RQ->>DB: Normalize product, compute SLA & needs_review, state -> done
+    RQ->>DB: Normalize product, compute SLA, embed summary (384d), state -> done
     RQ->>RQ: Publish SSE 'done'
 ```
-
-*(Phase 8 adds local 384-dim embedding persistence and duplicate detection inside the final post-processing stage.)*
 
 ## 5. Configuration (`.env` keys)
 

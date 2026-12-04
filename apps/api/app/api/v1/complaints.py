@@ -6,13 +6,27 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Header, Query, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Header,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
+from fastapi.responses import StreamingResponse
 
 from app.core.config import Settings, get_settings
 from app.core.dependencies import (
+    SSEEventSourceFactory,
     enforce_upload_rate_limit,
     get_complaint_service,
     get_current_user,
+    get_sse_event_stream_factory,
 )
 from app.models.enums import ComplaintCategory, ComplaintPriority, ComplaintStatus
 from app.models.user import User
@@ -24,6 +38,7 @@ from app.schemas.complaint import (
     ComplaintListResponse,
     ComplaintSortField,
     ComplaintUploadResponse,
+    SimilarComplaintsResponse,
     StatusUpdateRequest,
 )
 from app.services.complaint_service import ComplaintService
@@ -167,6 +182,35 @@ def export_complaints_csv(
 
 
 @router.get(
+    "/stream",
+    summary="Live complaint pipeline SSE stream",
+    description=(
+        "Server-Sent Events stream publishing real-time pipeline state "
+        "transitions from Redis pub/sub."
+    ),
+    responses={200: {"content": {"text/event-stream": {}}}},
+)
+async def stream_complaint_events(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+    _: Annotated[User, Depends(get_current_user)],
+    stream_factory: Annotated[
+        SSEEventSourceFactory, Depends(get_sse_event_stream_factory)
+    ],
+) -> StreamingResponse:
+    """Stream complaint processing state transitions over SSE."""
+    return StreamingResponse(
+        stream_factory(request, settings),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.get(
     "/{complaint_id}",
     response_model=ComplaintDetailResponse,
     summary="Get full complaint detail",
@@ -286,6 +330,24 @@ def get_complaint_history(
 ) -> ComplaintHistoryResponse:
     """Return status history and audit log entries."""
     return complaint_service.get_history(complaint_id)
+
+
+@router.get(
+    "/{complaint_id}/similar",
+    response_model=SimilarComplaintsResponse,
+    summary="Find similar or duplicate complaints",
+    description=(
+        "Finds complaints within DUPLICATE_WINDOW_DAYS whose summary embeddings "
+        "exceed DUPLICATE_SIMILARITY_THRESHOLD via pgvector cosine similarity."
+    ),
+)
+def get_similar_complaints(
+    complaint_id: uuid.UUID,
+    complaint_service: Annotated[ComplaintService, Depends(get_complaint_service)],
+    _: Annotated[User, Depends(get_current_user)],
+) -> SimilarComplaintsResponse:
+    """Return semantically similar complaints."""
+    return complaint_service.get_similar_complaints(complaint_id)
 
 
 @router.post(

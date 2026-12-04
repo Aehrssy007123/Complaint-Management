@@ -148,6 +148,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/complaints/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live complaint pipeline SSE stream
+         * @description Server-Sent Events stream publishing real-time pipeline state transitions from Redis pub/sub.
+         */
+        get: operations["stream_complaint_events_api_v1_complaints_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/complaints/{complaint_id}": {
         parameters: {
             query?: never;
@@ -248,6 +268,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/complaints/{complaint_id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find similar or duplicate complaints
+         * @description Finds complaints within DUPLICATE_WINDOW_DAYS whose summary embeddings exceed DUPLICATE_SIMILARITY_THRESHOLD via pgvector cosine similarity.
+         */
+        get: operations["get_similar_complaints_api_v1_complaints__complaint_id__similar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/complaints/{complaint_id}/retry": {
         parameters: {
             query?: never;
@@ -288,6 +328,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get complaint analytics summary
+         * @description Returns aggregate counts, SLA overdue volume, average resolution time, category/priority distributions, top products, and daily complaint trend.
+         */
+        get: operations["get_analytics_summary_api_v1_analytics_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -314,6 +374,35 @@ export interface components {
             sentiment?: components["schemas"]["ComplaintSentiment"] | null;
             /** Needs Review */
             needs_review?: boolean | null;
+        };
+        /**
+         * AnalyticsSummaryResponse
+         * @description Aggregated operational KPIs and chart distributions for GET /api/v1/analytics/summary.
+         */
+        AnalyticsSummaryResponse: {
+            /** Total Complaints */
+            total_complaints: number;
+            /** Open Complaints */
+            open_complaints: number;
+            /** Resolved Complaints */
+            resolved_complaints: number;
+            /** Overdue Complaints */
+            overdue_complaints: number;
+            /** Needs Review Count */
+            needs_review_count: number;
+            /**
+             * Avg Resolution Hours
+             * @description Mean hours between created_at and resolved_at for resolved complaints.
+             */
+            avg_resolution_hours?: number | null;
+            /** By Category */
+            by_category: components["schemas"]["LabelCountItem"][];
+            /** By Priority */
+            by_priority: components["schemas"]["LabelCountItem"][];
+            /** Trend Over Time */
+            trend_over_time: components["schemas"]["DailyTrendItem"][];
+            /** Top Products */
+            top_products: components["schemas"]["LabelCountItem"][];
         };
         /**
          * AuditLogItem
@@ -576,6 +665,19 @@ export interface components {
             created_at: string;
         };
         /**
+         * DailyTrendItem
+         * @description Daily complaint count data point.
+         */
+        DailyTrendItem: {
+            /**
+             * Date
+             * @description ISO date string (YYYY-MM-DD).
+             */
+            date: string;
+            /** Count */
+            count: number;
+        };
+        /**
          * GroupedCategoryBucket
          * @description Category bucket nested inside a product group.
          */
@@ -643,6 +745,16 @@ export interface components {
              * @description UTC timestamp of the health check.
              */
             timestamp: string;
+        };
+        /**
+         * LabelCountItem
+         * @description Generic label/count pair for chart series.
+         */
+        LabelCountItem: {
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
         };
         /**
          * LoginRequest
@@ -742,6 +854,64 @@ export interface components {
         ProductListResponse: {
             /** Products */
             products: components["schemas"]["ProductItem"][];
+        };
+        /**
+         * SimilarComplaintItem
+         * @description Similar / repeat complaint candidate with cosine similarity score.
+         */
+        SimilarComplaintItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Original Filename */
+            original_filename: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Language */
+            language?: string | null;
+            /** Product */
+            product?: string | null;
+            category?: components["schemas"]["ComplaintCategory"] | null;
+            /** Summary */
+            summary?: string | null;
+            priority?: components["schemas"]["ComplaintPriority"] | null;
+            sentiment?: components["schemas"]["ComplaintSentiment"] | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Admin Corrected */
+            admin_corrected: boolean;
+            status: components["schemas"]["ComplaintStatus"];
+            processing_state: components["schemas"]["ProcessingState"];
+            /** Error Message */
+            error_message?: string | null;
+            /** Sla Due At */
+            sla_due_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /** Similarity Score */
+            similarity_score: number;
+        };
+        /**
+         * SimilarComplaintsResponse
+         * @description Response payload for GET /api/v1/complaints/{id}/similar.
+         */
+        SimilarComplaintsResponse: {
+            /** Items */
+            items: components["schemas"]["SimilarComplaintItem"][];
         };
         /**
          * StatusHistoryItem
@@ -1108,6 +1278,38 @@ export interface operations {
             };
         };
     };
+    stream_complaint_events_api_v1_complaints_stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_complaint_detail_api_v1_complaints__complaint_id__get: {
         parameters: {
             query?: never;
@@ -1293,6 +1495,39 @@ export interface operations {
             };
         };
     };
+    get_similar_complaints_api_v1_complaints__complaint_id__similar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarComplaintsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     retry_complaint_api_v1_complaints__complaint_id__retry_post: {
         parameters: {
             query?: never;
@@ -1342,6 +1577,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductListResponse"];
+                };
+            };
+        };
+    };
+    get_analytics_summary_api_v1_analytics_summary_get: {
+        parameters: {
+            query?: {
+                trend_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

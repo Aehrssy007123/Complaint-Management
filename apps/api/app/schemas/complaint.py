@@ -212,3 +212,15 @@ class ComplaintHistoryResponse(BaseModel):
 
     status_history: list[StatusHistoryItem]
     audit_log: list[AuditLogItem]
+
+
+class SimilarComplaintItem(ComplaintListItem):
+    """Similar / repeat complaint candidate with cosine similarity score."""
+
+    similarity_score: float = Field(..., ge=0.0, le=1.0)
+
+
+class SimilarComplaintsResponse(BaseModel):
+    """Response payload for GET /api/v1/complaints/{id}/similar."""
+
+    items: list[SimilarComplaintItem]

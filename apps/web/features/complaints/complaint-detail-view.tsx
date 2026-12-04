@@ -46,6 +46,11 @@ export function ComplaintDetailView({ complaintId }: { complaintId: string }) {
     queryFn: () => apiClient.getComplaintHistory(complaintId),
   });
 
+  const similarQuery = useQuery({
+    queryKey: ["complaints", "similar", complaintId],
+    queryFn: () => apiClient.getSimilarComplaints(complaintId),
+  });
+
   const productsQuery = useQuery({
     queryKey: ["products"],
     queryFn: () => apiClient.listProducts(),
@@ -337,6 +342,40 @@ export function ComplaintDetailView({ complaintId }: { complaintId: string }) {
                   </div>
                 ))}
               </div>
+            )}
+          </section>
+
+          <section className="rounded-md border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
+            <h2 className="mb-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              Similar complaints
+            </h2>
+            {similarQuery.isLoading ? (
+              <Skeleton className="h-14 w-full" />
+            ) : (similarQuery.data?.items ?? []).length === 0 ? (
+              <p className="text-xs text-neutral-500">
+                No similar complaints found within the active lookback window.
+              </p>
+            ) : (
+              <ul className="divide-y divide-neutral-100 text-xs dark:divide-neutral-900">
+                {(similarQuery.data?.items ?? []).map((sim) => (
+                  <li key={sim.id} className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/complaints/${sim.id}`}
+                        className="line-clamp-1 font-medium text-neutral-800 hover:text-accent hover:underline dark:text-neutral-200"
+                      >
+                        {sim.summary || sim.original_filename}
+                      </Link>
+                      <p className="text-[11px] text-neutral-500">
+                        {sim.product ?? "Unknown"} · {sim.category ?? "Uncategorized"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded border border-neutral-200 px-1.5 py-0.5 font-mono text-[11px] text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
+                      {Math.round(sim.similarity_score * 100)}% match
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         </div>
