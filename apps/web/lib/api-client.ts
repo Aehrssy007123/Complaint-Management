@@ -12,8 +12,10 @@ export type ComplaintListResponse = components["schemas"]["ComplaintListResponse
 export type ComplaintGroupedResponse = components["schemas"]["ComplaintGroupedResponse"];
 export type ComplaintDetailResponse = components["schemas"]["ComplaintDetailResponse"];
 export type ComplaintHistoryResponse = components["schemas"]["ComplaintHistoryResponse"];
+export type AnalysisCorrectionRequest = components["schemas"]["AnalysisCorrectionRequest"];
 export type ComplaintCategory = components["schemas"]["ComplaintCategory"];
 export type ComplaintPriority = components["schemas"]["ComplaintPriority"];
+export type ComplaintSentiment = components["schemas"]["ComplaintSentiment"];
 export type ComplaintStatus = components["schemas"]["ComplaintStatus"];
 export type ProcessingState = components["schemas"]["ProcessingState"];
 export type ComplaintSortField = components["schemas"]["ComplaintSortField"];
@@ -138,10 +140,31 @@ export const apiClient = {
     });
   },
 
+  getComplaintAudioUrl(id: string): string {
+    return `${getApiBaseUrl()}/complaints/${id}/audio`;
+  },
+
+  getComplaintHistory(id: string): Promise<ComplaintHistoryResponse> {
+    return request<ComplaintHistoryResponse>(`/complaints/${id}/history`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  },
+
   updateComplaintStatus(id: string, status: ComplaintStatus): Promise<ComplaintDetailResponse> {
     return request<ComplaintDetailResponse>(`/complaints/${id}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
+    });
+  },
+
+  updateComplaintAnalysis(
+    id: string,
+    payload: AnalysisCorrectionRequest,
+  ): Promise<ComplaintDetailResponse> {
+    return request<ComplaintDetailResponse>(`/complaints/${id}/analysis`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
     });
   },
 

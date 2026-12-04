@@ -26,7 +26,7 @@ Every AI capability in this repository is documented under `docs/ai/` using the 
 | [product-normalization.md](product-normalization.md) | Phase 4 | Mapping extracted names to `catalog/products.yaml` |
 | [confidence-and-review.md](confidence-and-review.md) | Phase 4 | `CONFIDENCE_THRESHOLD` and `needs_review` gating |
 | [sla-and-priority.md](sla-and-priority.md) | Phase 4 | Priority rules and SLA due-date computation |
-| `human-in-the-loop.md` | Phase 7 | Admin overrides, `ai_original` snapshot, audit logging |
+| [human-in-the-loop.md](human-in-the-loop.md) | Phase 7 | Admin overrides, `ai_original` snapshot, audit logging |
 | `duplicate-detection.md` | Phase 8 | `pgvector` cosine similarity within `DUPLICATE_WINDOW_DAYS` |
 | `evaluation.md` | Phase 9 | Measured benchmarks produced by `scripts/evaluate.py` |
 | `limitations-and-privacy.md` | Phase 9 | Model card, known limitations, and PII protections |
