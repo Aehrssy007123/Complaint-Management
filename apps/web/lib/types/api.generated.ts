@@ -91,13 +91,157 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List complaints with filters and pagination
+         * @description Returns paginated complaints filtered by priority, category, product, status, date range, and search query.
+         */
+        get: operations["list_complaints_api_v1_complaints_get"];
         put?: never;
         /**
          * Upload voice complaint recording
          * @description Public, rate-limited endpoint that validates audio size and magic bytes, encrypts audio at rest with AES-256-GCM, stores a complaint record in `uploaded` state, and queues background transcription and analysis.
          */
         post: operations["upload_complaint_api_v1_complaints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/grouped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List complaints grouped by Product and Category
+         * @description Groups matching complaints by Product -> Category sorted descending by count.
+         */
+        get: operations["list_grouped_complaints_api_v1_complaints_grouped_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export filtered complaints as CSV
+         * @description Streams an RFC 4180 CSV export of complaints matching the active filters.
+         */
+        get: operations["export_complaints_csv_api_v1_complaints_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/{complaint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get full complaint detail
+         * @description Returns decrypted transcripts, segments, PII, AI metadata, and SLA info.
+         */
+        get: operations["get_complaint_detail_api_v1_complaints__complaint_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/{complaint_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream decrypted complaint audio
+         * @description Decrypts the AES-256-GCM audio recording on demand for authenticated admins, supporting HTTP Range requests (`206 Partial Content`) for waveform seeking.
+         */
+        get: operations["stream_complaint_audio_api_v1_complaints__complaint_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/{complaint_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update complaint operational status
+         * @description Updates complaint status (`pending`, `in_progress`, `resolved`) and writes to `status_history`.
+         */
+        patch: operations["update_complaint_status_api_v1_complaints__complaint_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/complaints/{complaint_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin override of AI analysis fields
+         * @description Updates product, category, priority, sentiment, summary, or review flag; sets `admin_corrected=true`, preserves `ai_original`, and logs to `audit_log`.
+         */
+        patch: operations["update_complaint_analysis_api_v1_complaints__complaint_id__analysis_patch"];
+        trace?: never;
+    };
+    "/api/v1/complaints/{complaint_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get complaint status history and admin audit log
+         * @description Returns chronological status transitions and admin analysis corrections.
+         */
+        get: operations["get_complaint_history_api_v1_complaints__complaint_id__history_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -124,10 +268,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List canonical Shoption products
+         * @description Returns normalized product definitions from `catalog/products.yaml`.
+         */
+        get: operations["list_products_api_v1_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AnalysisCorrectionRequest
+         * @description Admin override payload for PATCH /api/v1/complaints/{id}/analysis.
+         * @example {
+         *       "category": "Manufacturing Issue",
+         *       "priority": "High",
+         *       "priority_reason": "Confirmed gas weld leak with safety risk.",
+         *       "product": "GBRU"
+         *     }
+         */
+        AnalysisCorrectionRequest: {
+            /** Product */
+            product?: string | null;
+            category?: components["schemas"]["ComplaintCategory"] | null;
+            priority?: components["schemas"]["ComplaintPriority"] | null;
+            /** Priority Reason */
+            priority_reason?: string | null;
+            /** Summary */
+            summary?: string | null;
+            sentiment?: components["schemas"]["ComplaintSentiment"] | null;
+            /** Needs Review */
+            needs_review?: boolean | null;
+        };
+        /**
+         * AuditLogItem
+         * @description Single admin analysis correction audit record.
+         */
+        AuditLogItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Complaint Id
+             * Format: uuid
+             */
+            complaint_id: string;
+            /** Actor Id */
+            actor_id?: string | null;
+            /** Action */
+            action: string;
+            /** Changes */
+            changes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * AuthMessageResponse
          * @description Simple confirmation payload for login/logout actions.
@@ -150,6 +366,181 @@ export interface components {
             /** Customer Phone */
             customer_phone?: string | null;
         };
+        /**
+         * ComplaintCategory
+         * @description Fixed five-category complaint taxonomy.
+         * @enum {string}
+         */
+        ComplaintCategory: "Late Delivery" | "Product Bug" | "Manufacturing Issue" | "Invoice Issue" | "Assembling Issue";
+        /**
+         * ComplaintDetailResponse
+         * @description Full complaint detail payload including decrypted transcripts and AI audit snapshot.
+         */
+        ComplaintDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Original Filename */
+            original_filename: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Language */
+            language?: string | null;
+            /** Product */
+            product?: string | null;
+            category?: components["schemas"]["ComplaintCategory"] | null;
+            /** Summary */
+            summary?: string | null;
+            priority?: components["schemas"]["ComplaintPriority"] | null;
+            sentiment?: components["schemas"]["ComplaintSentiment"] | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Admin Corrected */
+            admin_corrected: boolean;
+            status: components["schemas"]["ComplaintStatus"];
+            processing_state: components["schemas"]["ProcessingState"];
+            /** Error Message */
+            error_message?: string | null;
+            /** Sla Due At */
+            sla_due_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /** Transcript */
+            transcript?: string | null;
+            /** Transcript En */
+            transcript_en?: string | null;
+            /** Transcript Segments */
+            transcript_segments?: components["schemas"]["TranscriptSegmentSchema"][] | null;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Phone */
+            customer_phone?: string | null;
+            /** Priority Reason */
+            priority_reason?: string | null;
+            /** Ai Original */
+            ai_original?: {
+                [key: string]: unknown;
+            } | null;
+            /** Suggested Reply */
+            suggested_reply?: string | null;
+            /** Key Issues */
+            key_issues?: string[] | null;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /** Stt Model */
+            stt_model?: string | null;
+            /** Llm Model */
+            llm_model?: string | null;
+        };
+        /**
+         * ComplaintGroupedResponse
+         * @description Complaints grouped hierarchically by Product -> Category.
+         */
+        ComplaintGroupedResponse: {
+            /** Groups */
+            groups: components["schemas"]["GroupedProductBucket"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * ComplaintHistoryResponse
+         * @description Combined status transitions and admin audit trail for a complaint.
+         */
+        ComplaintHistoryResponse: {
+            /** Status History */
+            status_history: components["schemas"]["StatusHistoryItem"][];
+            /** Audit Log */
+            audit_log: components["schemas"]["AuditLogItem"][];
+        };
+        /**
+         * ComplaintListItem
+         * @description Complaint summary item returned in list and grouped views (no raw audio_path).
+         */
+        ComplaintListItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Original Filename */
+            original_filename: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Language */
+            language?: string | null;
+            /** Product */
+            product?: string | null;
+            category?: components["schemas"]["ComplaintCategory"] | null;
+            /** Summary */
+            summary?: string | null;
+            priority?: components["schemas"]["ComplaintPriority"] | null;
+            sentiment?: components["schemas"]["ComplaintSentiment"] | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Admin Corrected */
+            admin_corrected: boolean;
+            status: components["schemas"]["ComplaintStatus"];
+            processing_state: components["schemas"]["ProcessingState"];
+            /** Error Message */
+            error_message?: string | null;
+            /** Sla Due At */
+            sla_due_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+        };
+        /**
+         * ComplaintListResponse
+         * @description Paginated list of complaints.
+         */
+        ComplaintListResponse: {
+            /** Items */
+            items: components["schemas"]["ComplaintListItem"][];
+            meta: components["schemas"]["PaginationMeta"];
+        };
+        /**
+         * ComplaintPriority
+         * @description Complaint triage priority levels.
+         * @enum {string}
+         */
+        ComplaintPriority: "Low" | "Medium" | "High";
+        /**
+         * ComplaintSentiment
+         * @description Detected caller sentiment levels.
+         * @enum {string}
+         */
+        ComplaintSentiment: "Angry" | "Frustrated" | "Neutral" | "Satisfied";
+        /**
+         * ComplaintSortField
+         * @description Supported sort orders for complaint listing.
+         * @enum {string}
+         */
+        ComplaintSortField: "created_at_desc" | "created_at_asc" | "priority_desc" | "priority_asc" | "sla_due_at_asc";
         /**
          * ComplaintStatus
          * @description Operational resolution status values.
@@ -183,6 +574,30 @@ export interface components {
              * @description UTC timestamp when complaint was created.
              */
             created_at: string;
+        };
+        /**
+         * GroupedCategoryBucket
+         * @description Category bucket nested inside a product group.
+         */
+        GroupedCategoryBucket: {
+            /** Category */
+            category: string;
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["ComplaintListItem"][];
+        };
+        /**
+         * GroupedProductBucket
+         * @description Product group containing category buckets sorted by count.
+         */
+        GroupedProductBucket: {
+            /** Product */
+            product: string;
+            /** Total Count */
+            total_count: number;
+            /** Categories */
+            categories: components["schemas"]["GroupedCategoryBucket"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -250,11 +665,141 @@ export interface components {
             password: string;
         };
         /**
+         * PaginationMeta
+         * @description Standard pagination metadata for list endpoints.
+         */
+        PaginationMeta: {
+            /**
+             * Page
+             * @description Current 1-based page number.
+             */
+            page: number;
+            /**
+             * Page Size
+             * @description Number of items per page.
+             */
+            page_size: number;
+            /**
+             * Total
+             * @description Total matching items.
+             */
+            total: number;
+            /**
+             * Total Pages
+             * @description Total available pages.
+             */
+            total_pages: number;
+        };
+        /**
          * ProcessingState
          * @description Asynchronous AI pipeline processing states.
          * @enum {string}
          */
         ProcessingState: "uploaded" | "transcribing" | "analyzing" | "done" | "failed";
+        /**
+         * ProductItem
+         * @description Canonical product entry exposed for UI dropdowns and filter controls.
+         */
+        ProductItem: {
+            /**
+             * Id
+             * @description Stable product identifier slug.
+             */
+            id: string;
+            /**
+             * Canonical Name
+             * @description Canonical product display name.
+             */
+            canonical_name: string;
+            /**
+             * Category
+             * @description Catalog product family.
+             */
+            category: string;
+            /**
+             * Aliases
+             * @description Recognized multilingual aliases.
+             */
+            aliases?: string[];
+        };
+        /**
+         * ProductListResponse
+         * @description Response payload for GET /api/v1/products.
+         * @example {
+         *       "products": [
+         *         {
+         *           "aliases": [
+         *             "Gobar Gas",
+         *             "GBRU Unit"
+         *           ],
+         *           "canonical_name": "GBRU",
+         *           "category": "Biogas & Renewable",
+         *           "id": "gbru"
+         *         }
+         *       ]
+         *     }
+         */
+        ProductListResponse: {
+            /** Products */
+            products: components["schemas"]["ProductItem"][];
+        };
+        /**
+         * StatusHistoryItem
+         * @description Single status transition entry.
+         */
+        StatusHistoryItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Complaint Id
+             * Format: uuid
+             */
+            complaint_id: string;
+            from_status?: components["schemas"]["ComplaintStatus"] | null;
+            to_status: components["schemas"]["ComplaintStatus"];
+            /** Changed By */
+            changed_by?: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
+        /**
+         * StatusUpdateRequest
+         * @description Request body for PATCH /api/v1/complaints/{id}/status.
+         * @example {
+         *       "status": "in_progress"
+         *     }
+         */
+        StatusUpdateRequest: {
+            /** @description Target operational status. */
+            status: components["schemas"]["ComplaintStatus"];
+        };
+        /**
+         * TranscriptSegmentSchema
+         * @description Single timestamped transcript segment.
+         */
+        TranscriptSegmentSchema: {
+            /**
+             * Start
+             * @description Segment start offset in seconds.
+             */
+            start: number;
+            /**
+             * End
+             * @description Segment end offset in seconds.
+             */
+            end: number;
+            /**
+             * Text
+             * @description Spoken text in the segment.
+             */
+            text: string;
+        };
         /**
          * UserPublic
          * @description Publicly safe representation of an authenticated user.
@@ -409,6 +954,48 @@ export interface operations {
             };
         };
     };
+    list_complaints_api_v1_complaints_get: {
+        parameters: {
+            query?: {
+                priority?: components["schemas"]["ComplaintPriority"] | null;
+                category?: components["schemas"]["ComplaintCategory"] | null;
+                product?: string | null;
+                status?: components["schemas"]["ComplaintStatus"] | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                q?: string | null;
+                sort?: components["schemas"]["ComplaintSortField"];
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     upload_complaint_api_v1_complaints_post: {
         parameters: {
             query?: never;
@@ -429,6 +1016,270 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComplaintUploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_grouped_complaints_api_v1_complaints_grouped_get: {
+        parameters: {
+            query?: {
+                priority?: components["schemas"]["ComplaintPriority"] | null;
+                category?: components["schemas"]["ComplaintCategory"] | null;
+                product?: string | null;
+                status?: components["schemas"]["ComplaintStatus"] | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintGroupedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_complaints_csv_api_v1_complaints_export_csv_get: {
+        parameters: {
+            query?: {
+                priority?: components["schemas"]["ComplaintPriority"] | null;
+                category?: components["schemas"]["ComplaintCategory"] | null;
+                product?: string | null;
+                status?: components["schemas"]["ComplaintStatus"] | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_complaint_detail_api_v1_complaints__complaint_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_complaint_audio_api_v1_complaints__complaint_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Range?: string | null;
+            };
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "audio/*": unknown;
+                };
+            };
+            /** @description Partial Content */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_complaint_status_api_v1_complaints__complaint_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_complaint_analysis_api_v1_complaints__complaint_id__analysis_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_complaint_history_api_v1_complaints__complaint_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintHistoryResponse"];
                 };
             };
             /** @description Validation Error */
@@ -471,6 +1322,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_api_v1_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductListResponse"];
                 };
             };
         };
