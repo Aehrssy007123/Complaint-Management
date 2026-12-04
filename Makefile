@@ -33,6 +33,9 @@ test:
 migrate:
 	cd apps/api && alembic upgrade head
 
+seed-admin:
+	cd apps/api && python -m scripts.seed_admin
+
 seed:
 	cd apps/api && python -m scripts.seed
 

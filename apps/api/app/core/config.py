@@ -133,6 +133,13 @@ class Settings(BaseSettings):
         """Return the maximum upload size in bytes."""
         return self.MAX_UPLOAD_MB * 1024 * 1024
 
+    @property
+    def cookie_secure(self) -> bool:
+        """Enable Secure cookie flag in non-local envs or whenever HTTPS is configured."""
+        return self.APP_ENV in {"staging", "production"} or self.API_BASE_URL.startswith(
+            "https://"
+        )
+
 
 def format_validation_error(exc: ValidationError) -> str:
     """Format Pydantic validation errors into an actionable startup message."""
