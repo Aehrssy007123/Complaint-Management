@@ -1,0 +1,168 @@
+[
+  {
+    "id": "eval-01",
+    "language": "English",
+    "transcript_en": "Gas is leaking from the inlet weld of my GBRU unit since yesterday morning.",
+    "expected_product": "GBRU",
+    "expected_category": "Manufacturing Issue",
+    "expected_priority": "High",
+    "spoken_reference": "Gas is leaking from the inlet weld of my biogas unit since yesterday morning."
+  },
+  {
+    "id": "eval-02",
+    "language": "Marathi",
+    "transcript_en": "The GSTIN on my NOVA machine invoice is wrong and the dealer overcharged me 3000 rupees.",
+    "expected_product": "NOVA",
+    "expected_category": "Invoice Issue",
+    "expected_priority": "High",
+    "spoken_reference": "The tax number on my machine invoice is wrong and the dealer overcharged me."
+  },
+  {
+    "id": "eval-03",
+    "language": "English",
+    "transcript_en": "My IoT Soil Moisture Sensor turns on, but the app shows zero percent moisture all day even after watering.",
+    "expected_product": "IoT Soil Moisture Sensor",
+    "expected_category": "Product Bug",
+    "expected_priority": "Medium",
+    "spoken_reference": "My soil moisture sensor turns on, but the app shows zero percent all day."
+  },
+  {
+    "id": "eval-04",
+    "language": "Hindi",
+    "transcript_en": "I ordered a Solar Pump Controller 15 days ago and it still has not arrived; my crops are drying up.",
+    "expected_product": "Solar Pump Controller",
+    "expected_category": "Late Delivery",
+    "expected_priority": "High",
+    "spoken_reference": "I ordered a solar pump controller fifteen days ago and it still has not arrived."
+  },
+  {
+    "id": "eval-05",
+    "language": "Marathi",
+    "transcript_en": "The Electric Chaff Cutter stand holes do not align with the motor plate and no technician came to assemble it.",
+    "expected_product": "Electric Chaff Cutter",
+    "expected_category": "Assembling Issue",
+    "expected_priority": "Medium",
+    "spoken_reference": "The chaff cutter stand holes do not align with the motor plate."
+  },
+  {
+    "id": "eval-06",
+    "language": "English",
+    "transcript_en": "We unboxed the Power Sprayer Unit today and the tank seam is cracked straight out of the factory box.",
+    "expected_product": "Power Sprayer Unit",
+    "expected_category": "Manufacturing Issue",
+    "expected_priority": "High",
+    "spoken_reference": "We unboxed the power sprayer unit today and the tank seam is cracked."
+  },
+  {
+    "id": "eval-07",
+    "language": "Hinglish",
+    "transcript_en": "My IoT Smart Controller disconnects from the mobile app every night at 2 AM and misses the pump schedule.",
+    "expected_product": "IoT Smart Controller",
+    "expected_category": "Product Bug",
+    "expected_priority": "Medium"
+  },
+  {
+    "id": "eval-08",
+    "language": "Hindi",
+    "transcript_en": "The refund for my cancelled Solar Pump Controller order has not been credited after two weeks.",
+    "expected_product": "Solar Pump Controller",
+    "expected_category": "Invoice Issue",
+    "expected_priority": "High"
+  },
+  {
+    "id": "eval-09",
+    "language": "English",
+    "transcript_en": "Could you tell me which brass nozzle size fits the Power Sprayer Unit for cotton spraying?",
+    "expected_product": "Power Sprayer Unit",
+    "expected_category": "Assembling Issue",
+    "expected_priority": "Low"
+  },
+  {
+    "id": "eval-10",
+    "language": "English",
+    "transcript_en": "The IoT Smart Controller gave a mild electric shock and sparked near the relay terminal.",
+    "expected_product": "IoT Smart Controller",
+    "expected_category": "Manufacturing Issue",
+    "expected_priority": "High"
+  },
+  {
+    "id": "eval-11",
+    "language": "Hindi",
+    "transcript_en": "The chaff cutter we booked four days ago has still not been dispatched from the warehouse.",
+    "expected_product": "Electric Chaff Cutter",
+    "expected_category": "Late Delivery",
+    "expected_priority": "Medium"
+  },
+  {
+    "id": "eval-12",
+    "language": "Hindi",
+    "transcript_en": "Please send an installation video so I can assemble the NOVA system wiring harness and bracket.",
+    "expected_product": "NOVA",
+    "expected_category": "Assembling Issue",
+    "expected_priority": "Low"
+  },
+  {
+    "id": "eval-13",
+    "language": "English",
+    "transcript_en": "We were billed twice on our dealer account for the same IoT Smart Controller batch.",
+    "expected_product": "IoT Smart Controller",
+    "expected_category": "Invoice Issue",
+    "expected_priority": "High"
+  },
+  {
+    "id": "eval-14",
+    "language": "Marathi",
+    "transcript_en": "Please send the final tax invoice PDF for my GBRU subsidy paperwork.",
+    "expected_product": "GBRU",
+    "expected_category": "Invoice Issue",
+    "expected_priority": "Low"
+  },
+  {
+    "id": "eval-15",
+    "language": "Hindi",
+    "transcript_en": "A small part on the machine that arrived yesterday is not fitting properly.",
+    "expected_product": "Unknown",
+    "expected_category": "Assembling Issue",
+    "expected_priority": "Low"
+  },
+  {
+    "id": "eval-16",
+    "language": "Hinglish",
+    "transcript_en": "The NOVA digital display shows error code E04 even though the motor is physically fine.",
+    "expected_product": "NOVA",
+    "expected_category": "Product Bug",
+    "expected_priority": "Medium"
+  },
+  {
+    "id": "eval-17",
+    "language": "Marathi",
+    "transcript_en": "The moisture sensor parcel has been stuck in courier transit for eight days.",
+    "expected_product": "IoT Soil Moisture Sensor",
+    "expected_category": "Late Delivery",
+    "expected_priority": "Medium"
+  },
+  {
+    "id": "eval-18",
+    "language": "English",
+    "transcript_en": "The Solar Pump Controller mounting kit arrived with only two bolts instead of four, though the clamp is undamaged.",
+    "expected_product": "Solar Pump Controller",
+    "expected_category": "Assembling Issue",
+    "expected_priority": "Low"
+  },
+  {
+    "id": "eval-19",
+    "language": "English",
+    "transcript_en": "Two NOVA units ordered for our dealer demonstration camp are delayed by four days.",
+    "expected_product": "NOVA",
+    "expected_category": "Late Delivery",
+    "expected_priority": "Medium"
+  },
+  {
+    "id": "eval-20",
+    "language": "Hindi",
+    "transcript_en": "The Solar Pump Controller throws a false over-voltage alert every noon and restarts.",
+    "expected_product": "Solar Pump Controller",
+    "expected_category": "Product Bug",
+    "expected_priority": "Medium"
+  }
+]

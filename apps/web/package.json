@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
     "gen:types": "openapi-typescript ../../docs/api/openapi.json -o lib/types/api.generated.ts"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "wavesurfer.js": "^7.8.11"
   },
   "devDependencies": {
+    "@playwright/test": "^1.49.0",
     "@types/node": "^20.16.11",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",

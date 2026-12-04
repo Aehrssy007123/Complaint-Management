@@ -65,16 +65,11 @@ export function ComplaintsTable({
             <ArrowUpDown className="h-3 w-3" />
           </button>
         ),
-        cell: (info) => {
-          const row = info.row.original;
-          return (
-            <SlaBadge
-              slaDueAt={info.getValue()}
-              status={row.status}
-              resolvedAt={row.resolved_at}
-            />
-          );
-        },
+        cell: (info) => (
+          <span className="whitespace-nowrap text-xs text-neutral-600 dark:text-neutral-400">
+            {formatShortDate(info.getValue())}
+          </span>
+        ),
       }),
       columnHelper.accessor("product", {
         header: "Product",

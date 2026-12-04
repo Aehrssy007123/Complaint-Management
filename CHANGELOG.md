@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+### Added
+- **Phase 9:** Demo dataset seed script (`apps/api/scripts/seed.py`, 25 multilingual complaints across all 5 categories and 7 products + `Unknown`), PostgreSQL + `pgvector` integration tests (`apps/api/tests/integration/test_postgres_integration.py`), offline AI evaluation benchmark (`apps/api/scripts/evaluate.py`, `eval_dataset.json`, measured STT WER baseline in `docs/ai/evaluation.md`), AI model card and privacy limits (`docs/ai/limitations-and-privacy.md`), Playwright E2E test suite (`apps/web/tests/e2e/portal.spec.ts`), real UI screenshots under `docs/screenshots/`, updated `README.md`, and WaveSurfer cookie credentials fix + complaints table `Created` column date fix.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added
