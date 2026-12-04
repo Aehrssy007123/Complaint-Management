@@ -128,6 +128,7 @@ class _MemoryComplaintRepo:
         prompt_version: str,
         llm_model: str,
         sla_due_at: datetime,
+        embedding: list[float] | None = None,
         next_state: ProcessingState = ProcessingState.DONE,
     ) -> Complaint:
         complaint.product = product
@@ -145,6 +146,8 @@ class _MemoryComplaintRepo:
         complaint.prompt_version = prompt_version
         complaint.llm_model = llm_model
         complaint.sla_due_at = sla_due_at
+        if embedding is not None:
+            complaint.embedding = embedding
         complaint.processing_state = next_state
         complaint.error_message = None
         return complaint

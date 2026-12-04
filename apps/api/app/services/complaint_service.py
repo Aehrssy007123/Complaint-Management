@@ -36,6 +36,8 @@ from app.schemas.complaint import (
     ComplaintSortField,
     GroupedCategoryBucket,
     GroupedProductBucket,
+    SimilarComplaintItem,
+    SimilarComplaintsResponse,
     StatusHistoryItem,
 )
 from app.services.analysis_service import compute_sla_due_at
@@ -428,6 +430,26 @@ class ComplaintService:
             status_history=[StatusHistoryItem.model_validate(r) for r in status_rows],
             audit_log=[AuditLogItem.model_validate(r) for r in audit_rows],
         )
+
+    def get_similar_complaints(self, complaint_id: uuid.UUID) -> SimilarComplaintsResponse:
+        """Return similar complaints within DUPLICATE_WINDOW_DAYS above similarity threshold."""
+        complaint = self._require_complaint(complaint_id)
+        matches = self._repo.find_similar(
+            complaint,
+            threshold=self._settings.DUPLICATE_SIMILARITY_THRESHOLD,
+            window_days=self._settings.DUPLICATE_WINDOW_DAYS,
+            limit=5,
+        )
+        items: list[SimilarComplaintItem] = []
+        for match_row, score in matches:
+            base_data = ComplaintListItem.model_validate(match_row).model_dump()
+            items.append(
+                SimilarComplaintItem(
+                    **base_data,
+                    similarity_score=round(max(0.0, min(1.0, score)), 4),
+                )
+            )
+        return SimilarComplaintsResponse(items=items)
 
     def export_csv(
         self,

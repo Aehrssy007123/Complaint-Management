@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+### Added
+- **Phase 8:** Local `sentence-transformers` embeddings adapter (`paraphrase-multilingual-MiniLM-L12-v2`, 384 dims) persisted into `pgvector`, `GET /api/v1/complaints/{id}/similar` duplicate detection endpoint and detail panel, Redis pub/sub SSE stream (`GET /api/v1/complaints/stream`) wired to `useComplaintStream` for live processing updates, `GET /api/v1/analytics/summary` + Recharts analytics dashboard (`/analytics`), SLA countdown/overdue badges in the complaints table, and `docs/ai/duplicate-detection.md`.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

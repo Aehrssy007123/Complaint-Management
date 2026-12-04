@@ -1,10 +1,11 @@
-"""Asynchronous complaint AI processing pipeline (STT -> LLM Analysis -> Done)."""
+"""Asynchronous complaint AI processing pipeline (STT -> LLM -> Embeddings -> Done)."""
 
 from __future__ import annotations
 
 import logging
 import uuid
 
+from app.adapters.embeddings.base import EmbeddingsAdapter, EmbeddingsError
 from app.adapters.llm.base import LLMError
 from app.adapters.queue.base import QueueAdapter
 from app.adapters.storage.base import StorageAdapter, StorageError
@@ -29,6 +30,7 @@ class PipelineService:
         storage: StorageAdapter,
         stt: STTAdapter,
         analysis_service: AnalysisService,
+        embeddings: EmbeddingsAdapter | None = None,
         queue: QueueAdapter,
         settings: Settings,
     ) -> None:
@@ -36,11 +38,12 @@ class PipelineService:
         self._storage = storage
         self._stt = stt
         self._analysis = analysis_service
+        self._embeddings = embeddings
         self._queue = queue
         self._settings = settings
 
     def process_complaint(self, complaint_id_raw: str) -> ProcessingState:
-        """Run full STT and LLM analysis pipeline for `complaint_id_raw`."""
+        """Run full STT, LLM analysis, embedding generation, and persistence."""
         try:
             complaint_id = uuid.UUID(complaint_id_raw)
         except ValueError:
@@ -72,12 +75,18 @@ class PipelineService:
             )
             self._queue.publish_state_event(str(complaint.id), ProcessingState.ANALYZING)
 
-            # Stage 2: LLM Analysis + Product Normalization + SLA + Confidence Flag
+            # Stage 2: LLM Analysis + Normalization + SLA + Local 384d Summary Embedding
             analyzed = self._analysis.analyze(
                 transcript_en=stt_result.transcript_en,
                 detected_language=stt_result.language,
                 created_at=complaint.created_at,
             )
+            embedding = (
+                self._embeddings.embed_text(analyzed.analysis.summary)
+                if self._embeddings is not None
+                else None
+            )
+
             self._repo.save_analysis(
                 complaint,
                 product=analyzed.product,
@@ -94,12 +103,20 @@ class PipelineService:
                 prompt_version=analyzed.prompt_version,
                 llm_model=analyzed.llm_model,
                 sla_due_at=analyzed.sla_due_at,
+                embedding=embedding,
                 next_state=ProcessingState.DONE,
             )
             self._queue.publish_state_event(str(complaint.id), ProcessingState.DONE)
             return ProcessingState.DONE
 
-        except (STTError, LLMError, PromptLoadError, StorageError, CryptoError) as exc:
+        except (
+            STTError,
+            LLMError,
+            PromptLoadError,
+            EmbeddingsError,
+            StorageError,
+            CryptoError,
+        ) as exc:
             safe_message = str(exc)
             logger.warning(
                 "Complaint %s failed during pipeline processing: %s",

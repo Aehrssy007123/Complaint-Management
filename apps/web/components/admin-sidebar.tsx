@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Inbox, LogOut, Menu, Moon, Sun, Upload, X } from "lucide-react";
 import { useTheme, useToast } from "@/components/providers";
 import { useCurrentUser, useLogout } from "@/features/auth/use-auth";
+import { useComplaintStream } from "@/features/complaints/use-complaint-stream";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { data: user, isError, error } = useCurrentUser();
   const logoutMutation = useLogout();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  useComplaintStream(Boolean(user));
 
   React.useEffect(() => {
     if (isError && error instanceof ApiError && error.status === 401) {

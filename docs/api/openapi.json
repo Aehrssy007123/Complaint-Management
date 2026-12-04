@@ -711,6 +711,55 @@
         }
       }
     },
+    "/api/v1/complaints/stream": {
+      "get": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "Live complaint pipeline SSE stream",
+        "description": "Server-Sent Events stream publishing real-time pipeline state transitions from Redis pub/sub.",
+        "operationId": "stream_complaint_events_api_v1_complaints_stream_get",
+        "parameters": [
+          {
+            "name": "shoption_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shoption Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/event-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/complaints/{complaint_id}": {
       "get": {
         "tags": [
@@ -1052,6 +1101,66 @@
         }
       }
     },
+    "/api/v1/complaints/{complaint_id}/similar": {
+      "get": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "Find similar or duplicate complaints",
+        "description": "Finds complaints within DUPLICATE_WINDOW_DAYS whose summary embeddings exceed DUPLICATE_SIMILARITY_THRESHOLD via pgvector cosine similarity.",
+        "operationId": "get_similar_complaints_api_v1_complaints__complaint_id__similar_get",
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          },
+          {
+            "name": "shoption_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shoption Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimilarComplaintsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/complaints/{complaint_id}/retry": {
       "post": {
         "tags": [
@@ -1127,6 +1236,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/summary": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Get complaint analytics summary",
+        "description": "Returns aggregate counts, SLA overdue volume, average resolution time, category/priority distributions, top products, and daily complaint trend.",
+        "operationId": "get_analytics_summary_api_v1_analytics_summary_get",
+        "parameters": [
+          {
+            "name": "trend_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 7,
+              "default": 30,
+              "title": "Trend Days"
+            }
+          },
+          {
+            "name": "shoption_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shoption Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1230,6 +1401,89 @@
           "priority_reason": "Confirmed gas weld leak with safety risk.",
           "product": "GBRU"
         }
+      },
+      "AnalyticsSummaryResponse": {
+        "properties": {
+          "total_complaints": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Complaints"
+          },
+          "open_complaints": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Open Complaints"
+          },
+          "resolved_complaints": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Resolved Complaints"
+          },
+          "overdue_complaints": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Overdue Complaints"
+          },
+          "needs_review_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Needs Review Count"
+          },
+          "avg_resolution_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Resolution Hours",
+            "description": "Mean hours between created_at and resolved_at for resolved complaints."
+          },
+          "by_category": {
+            "items": {
+              "$ref": "#/components/schemas/LabelCountItem"
+            },
+            "type": "array",
+            "title": "By Category"
+          },
+          "by_priority": {
+            "items": {
+              "$ref": "#/components/schemas/LabelCountItem"
+            },
+            "type": "array",
+            "title": "By Priority"
+          },
+          "trend_over_time": {
+            "items": {
+              "$ref": "#/components/schemas/DailyTrendItem"
+            },
+            "type": "array",
+            "title": "Trend Over Time"
+          },
+          "top_products": {
+            "items": {
+              "$ref": "#/components/schemas/LabelCountItem"
+            },
+            "type": "array",
+            "title": "Top Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_complaints",
+          "open_complaints",
+          "resolved_complaints",
+          "overdue_complaints",
+          "needs_review_count",
+          "by_category",
+          "by_priority",
+          "trend_over_time",
+          "top_products"
+        ],
+        "title": "AnalyticsSummaryResponse",
+        "description": "Aggregated operational KPIs and chart distributions for GET /api/v1/analytics/summary."
       },
       "AuditLogItem": {
         "properties": {
@@ -1974,6 +2228,27 @@
           "status": "pending"
         }
       },
+      "DailyTrendItem": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Date",
+            "description": "ISO date string (YYYY-MM-DD)."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "count"
+        ],
+        "title": "DailyTrendItem",
+        "description": "Daily complaint count data point."
+      },
       "GroupedCategoryBucket": {
         "properties": {
           "category": {
@@ -2090,6 +2365,26 @@
           "timestamp": "2026-12-04T17:30:00Z",
           "version": "0.1.0"
         }
+      },
+      "LabelCountItem": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "count"
+        ],
+        "title": "LabelCountItem",
+        "description": "Generic label/count pair for chart series."
       },
       "LoginRequest": {
         "properties": {
@@ -2234,6 +2529,194 @@
             }
           ]
         }
+      },
+      "SimilarComplaintItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "original_filename": {
+            "type": "string",
+            "title": "Original Filename"
+          },
+          "mime_type": {
+            "type": "string",
+            "title": "Mime Type"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sentiment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintSentiment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review"
+          },
+          "admin_corrected": {
+            "type": "boolean",
+            "title": "Admin Corrected"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComplaintStatus"
+          },
+          "processing_state": {
+            "$ref": "#/components/schemas/ProcessingState"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "sla_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Due At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "similarity_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Similarity Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "original_filename",
+          "mime_type",
+          "needs_review",
+          "admin_corrected",
+          "status",
+          "processing_state",
+          "created_at",
+          "updated_at",
+          "similarity_score"
+        ],
+        "title": "SimilarComplaintItem",
+        "description": "Similar / repeat complaint candidate with cosine similarity score."
+      },
+      "SimilarComplaintsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarComplaintItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SimilarComplaintsResponse",
+        "description": "Response payload for GET /api/v1/complaints/{id}/similar."
       },
       "StatusHistoryItem": {
         "properties": {

@@ -16,6 +16,7 @@ import type {
   ComplaintListResponse,
   ComplaintSortField,
 } from "@/lib/api-client";
+import { SlaBadge } from "./sla-badge";
 import { PriorityBadge, ProcessingBadge, StatusBadge } from "./status-badges";
 
 const columnHelper = createColumnHelper<ComplaintListItem>();
@@ -64,11 +65,16 @@ export function ComplaintsTable({
             <ArrowUpDown className="h-3 w-3" />
           </button>
         ),
-        cell: (info) => (
-          <span className="whitespace-nowrap text-xs text-neutral-500">
-            {formatShortDate(info.getValue())}
-          </span>
-        ),
+        cell: (info) => {
+          const row = info.row.original;
+          return (
+            <SlaBadge
+              slaDueAt={info.getValue()}
+              status={row.status}
+              resolvedAt={row.resolved_at}
+            />
+          );
+        },
       }),
       columnHelper.accessor("product", {
         header: "Product",
@@ -141,11 +147,16 @@ export function ComplaintsTable({
             <ArrowUpDown className="h-3 w-3" />
           </button>
         ),
-        cell: (info) => (
-          <span className="whitespace-nowrap text-xs text-neutral-500">
-            {formatShortDate(info.getValue())}
-          </span>
-        ),
+        cell: (info) => {
+          const row = info.row.original;
+          return (
+            <SlaBadge
+              slaDueAt={info.getValue()}
+              status={row.status}
+              resolvedAt={row.resolved_at}
+            />
+          );
+        },
       }),
     ],
     [onSortChange, sort],

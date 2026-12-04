@@ -12,6 +12,8 @@ export type ComplaintListResponse = components["schemas"]["ComplaintListResponse
 export type ComplaintGroupedResponse = components["schemas"]["ComplaintGroupedResponse"];
 export type ComplaintDetailResponse = components["schemas"]["ComplaintDetailResponse"];
 export type ComplaintHistoryResponse = components["schemas"]["ComplaintHistoryResponse"];
+export type SimilarComplaintsResponse = components["schemas"]["SimilarComplaintsResponse"];
+export type AnalyticsSummaryResponse = components["schemas"]["AnalyticsSummaryResponse"];
 export type AnalysisCorrectionRequest = components["schemas"]["AnalysisCorrectionRequest"];
 export type ComplaintCategory = components["schemas"]["ComplaintCategory"];
 export type ComplaintPriority = components["schemas"]["ComplaintPriority"];
@@ -146,6 +148,24 @@ export const apiClient = {
 
   getComplaintHistory(id: string): Promise<ComplaintHistoryResponse> {
     return request<ComplaintHistoryResponse>(`/complaints/${id}/history`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  },
+
+  getSimilarComplaints(id: string): Promise<SimilarComplaintsResponse> {
+    return request<SimilarComplaintsResponse>(`/complaints/${id}/similar`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  },
+
+  getComplaintStreamUrl(): string {
+    return `${getApiBaseUrl()}/complaints/stream`;
+  },
+
+  getAnalyticsSummary(trendDays = 30): Promise<AnalyticsSummaryResponse> {
+    return request<AnalyticsSummaryResponse>(`/analytics/summary?trend_days=${trendDays}`, {
       method: "GET",
       cache: "no-store",
     });

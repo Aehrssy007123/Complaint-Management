@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import asc, case, desc, func, or_, select
@@ -238,9 +238,10 @@ class ComplaintRepository:
         prompt_version: str,
         llm_model: str,
         sla_due_at: datetime,
+        embedding: list[float] | None = None,
         next_state: ProcessingState = ProcessingState.DONE,
     ) -> Complaint:
-        """Persist structured LLM analysis, SLA due date, and mark processing complete."""
+        """Persist structured LLM analysis, embedding, SLA due date, and mark done."""
         complaint.product = product
         complaint.category = category
         complaint.summary = summary
@@ -256,12 +257,46 @@ class ComplaintRepository:
         complaint.prompt_version = prompt_version
         complaint.llm_model = llm_model
         complaint.sla_due_at = sla_due_at
+        if embedding is not None:
+            complaint.embedding = embedding
         complaint.processing_state = next_state
         complaint.error_message = None
         self._db.add(complaint)
         self._db.commit()
         self._db.refresh(complaint)
         return complaint
+
+    def find_similar(
+        self,
+        complaint: Complaint,
+        *,
+        threshold: float,
+        window_days: int,
+        limit: int = 5,
+    ) -> list[tuple[Complaint, float]]:
+        """Query pgvector cosine similarity within the configured time window."""
+        if complaint.embedding is None:
+            return []
+
+        distance_expr = Complaint.embedding.cosine_distance(complaint.embedding)
+        similarity_expr = (1.0 - distance_expr).label("similarity")
+        window_start = complaint.created_at - timedelta(days=window_days)
+        window_end = complaint.created_at + timedelta(days=window_days)
+
+        stmt = (
+            select(Complaint, similarity_expr)
+            .where(
+                Complaint.id != complaint.id,
+                Complaint.embedding.is_not(None),
+                Complaint.created_at >= window_start,
+                Complaint.created_at <= window_end,
+                (1.0 - distance_expr) >= threshold,
+            )
+            .order_by(distance_expr.asc())
+            .limit(limit)
+        )
+        rows = self._db.execute(stmt).all()
+        return [(row[0], float(row[1])) for row in rows]
 
     def update_status(
         self,
