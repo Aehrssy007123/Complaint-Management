@@ -19,8 +19,11 @@ All endpoints are versioned under `/api/v1`.
   - ReDoc: `/api/v1/redoc`
   - Machine-readable spec: [`openapi.json`](openapi.json)
 
-## Implemented Endpoints (Phase 1)
+## Implemented Endpoints (Phase 2)
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/health` | Public | Service liveness and environment metadata |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate admin user and set httpOnly JWT cookie |
+| `POST` | `/api/v1/auth/logout` | Public | Clear session cookie |
+| `GET` | `/api/v1/auth/me` | Admin Cookie | Return authenticated user profile |

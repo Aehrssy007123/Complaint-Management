@@ -6,7 +6,7 @@ Welcome to the engineering and operations documentation for the **Shoption Compl
 
 - **Architecture**
   - [System Overview](architecture/overview.md) (components, data flow, and async pipeline diagrams)
-  - [Security Architecture](architecture/security.md) _(Phase 2)_
+  - [Security Architecture](architecture/security.md) (encryption at rest, MultiFernet rotation, Argon2id, JWT cookies)
   - Architecture Decision Records (ADRs):
     - [ADR 0001: Monorepo and Layered Backend Architecture](architecture/decisions/0001-monorepo-and-layered-architecture.md)
     - [ADR 0002: PostgreSQL 16 + pgvector and Local Multilingual Embeddings](architecture/decisions/0002-postgres-pgvector-and-local-embeddings.md)
