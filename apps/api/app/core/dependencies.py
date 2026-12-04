@@ -1,23 +1,112 @@
-"""FastAPI dependency providers for repositories, services, and authentication."""
+"""FastAPI dependency providers for repositories, services, adapters, and auth."""
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.adapters.queue import QueueAdapter, create_queue_adapter
+from app.adapters.storage import StorageAdapter, create_storage_adapter
+from app.adapters.stt import STTAdapter, create_stt_adapter
 from app.core.config import Settings, get_settings
+from app.core.rate_limit import RateLimiter, RedisRateLimiter, extract_client_ip
 from app.core.security import AUTH_COOKIE_NAME, AuthenticationError, decode_access_token
 from app.db.session import get_db
 from app.models.user import User
+from app.repositories.complaint_repo import ComplaintRepository
 from app.repositories.user_repo import UserRepository
 from app.services.auth_service import AuthService
+from app.services.complaint_service import ComplaintService
+
+
+@lru_cache(maxsize=1)
+def _cached_storage(backend: str, storage_path: str, bucket: str, region: str) -> StorageAdapter:
+    del backend, storage_path, bucket, region
+    return create_storage_adapter(get_settings())
+
+
+@lru_cache(maxsize=1)
+def _cached_queue(redis_url: str) -> QueueAdapter:
+    del redis_url
+    return create_queue_adapter(get_settings())
+
+
+@lru_cache(maxsize=1)
+def _cached_stt(provider: str, model: str, compute_type: str) -> STTAdapter:
+    del provider, model, compute_type
+    return create_stt_adapter(get_settings())
+
+
+@lru_cache(maxsize=1)
+def _cached_rate_limiter(redis_url: str, limit: int, burst: int) -> RateLimiter:
+    return RedisRateLimiter(
+        redis_url=redis_url,
+        limit_per_minute=limit,
+        burst=burst,
+    )
+
+
+def get_storage_adapter(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> StorageAdapter:
+    """Provide the configured storage adapter."""
+    return _cached_storage(
+        settings.STORAGE_BACKEND,
+        settings.STORAGE_PATH,
+        settings.S3_BUCKET,
+        settings.S3_REGION,
+    )
+
+
+def get_queue_adapter(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> QueueAdapter:
+    """Provide the configured RQ queue adapter."""
+    return _cached_queue(settings.REDIS_URL)
+
+
+def get_stt_adapter(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> STTAdapter:
+    """Provide the configured Speech-to-Text adapter."""
+    return _cached_stt(
+        settings.STT_PROVIDER,
+        settings.WHISPER_MODEL,
+        settings.WHISPER_COMPUTE_TYPE,
+    )
+
+
+def get_rate_limiter(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> RateLimiter:
+    """Provide the configured upload rate limiter."""
+    return _cached_rate_limiter(
+        settings.REDIS_URL,
+        settings.RATE_LIMIT_UPLOADS_PER_MINUTE,
+        settings.RATE_LIMIT_BURST,
+    )
+
+
+def enforce_upload_rate_limit(
+    request: Request,
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+) -> None:
+    """Apply per-IP upload rate limiting to public complaint submissions."""
+    client_ip = extract_client_ip(request)
+    rate_limiter.check_or_raise(client_ip)
 
 
 def get_user_repository(db: Annotated[Session, Depends(get_db)]) -> UserRepository:
     """Provide a request-scoped UserRepository."""
     return UserRepository(db)
+
+
+def get_complaint_repository(db: Annotated[Session, Depends(get_db)]) -> ComplaintRepository:
+    """Provide a request-scoped ComplaintRepository."""
+    return ComplaintRepository(db)
 
 
 def get_auth_service(
@@ -26,6 +115,21 @@ def get_auth_service(
 ) -> AuthService:
     """Provide an AuthService wired with repository and settings."""
     return AuthService(user_repo=user_repo, settings=settings)
+
+
+def get_complaint_service(
+    complaint_repo: Annotated[ComplaintRepository, Depends(get_complaint_repository)],
+    storage: Annotated[StorageAdapter, Depends(get_storage_adapter)],
+    queue: Annotated[QueueAdapter, Depends(get_queue_adapter)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> ComplaintService:
+    """Provide a ComplaintService wired with repository, storage, queue, and settings."""
+    return ComplaintService(
+        complaint_repo=complaint_repo,
+        storage=storage,
+        queue=queue,
+        settings=settings,
+    )
 
 
 def get_current_user(

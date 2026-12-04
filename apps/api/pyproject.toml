@@ -19,6 +19,10 @@ dependencies = [
   "cryptography>=43.0.0,<45.0.0",
   "argon2-cffi>=23.1.0,<26.0.0",
   "pyjwt>=2.9.0,<3.0.0",
+  "python-multipart>=0.0.12,<1.0.0",
+  "redis>=5.2.0,<9.0.0",
+  "rq>=1.16.2,<4.0.0",
+  "faster-whisper>=1.0.3,<2.0.0",
   "httpx>=0.27.2,<0.28.0",
   "pyyaml>=6.0.2,<7.0.0",
 ]
@@ -55,7 +59,7 @@ disallow_untyped_defs = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pgvector", "pgvector.*"]
+module = ["pgvector", "pgvector.*", "faster_whisper", "faster_whisper.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

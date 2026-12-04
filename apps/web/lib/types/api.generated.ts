@@ -84,6 +84,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload voice complaint recording
+         * @description Public, rate-limited endpoint that validates audio size and magic bytes, encrypts audio at rest with AES-256-GCM, stores a complaint record in `uploaded` state, and queues background transcription and analysis.
+         */
+        post: operations["upload_complaint_api_v1_complaints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/{complaint_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry failed complaint processing
+         * @description Re-queues a failed complaint for background transcription and analysis.
+         */
+        post: operations["retry_complaint_api_v1_complaints__complaint_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -96,6 +136,53 @@ export interface components {
             /** Message */
             message: string;
             user?: components["schemas"]["UserPublic"] | null;
+        };
+        /** Body_upload_complaint_api_v1_complaints_post */
+        Body_upload_complaint_api_v1_complaints_post: {
+            /**
+             * Audio
+             * Format: binary
+             * @description Audio recording (wav, mp3, m4a, ogg, webm, flac).
+             */
+            audio: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Phone */
+            customer_phone?: string | null;
+        };
+        /**
+         * ComplaintStatus
+         * @description Operational resolution status values.
+         * @enum {string}
+         */
+        ComplaintStatus: "pending" | "in_progress" | "resolved";
+        /**
+         * ComplaintUploadResponse
+         * @description Immediate 202 Accepted response returned after audio upload or retry enqueue.
+         * @example {
+         *       "created_at": "2026-12-04T17:45:00Z",
+         *       "id": "5b6f3f2c-1c29-4f4c-8d47-9d72b9b5f102",
+         *       "processing_state": "uploaded",
+         *       "status": "pending"
+         *     }
+         */
+        ComplaintUploadResponse: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique complaint identifier.
+             */
+            id: string;
+            /** @description Current pipeline processing state. */
+            processing_state: components["schemas"]["ProcessingState"];
+            /** @description Current operational triage status. */
+            status: components["schemas"]["ComplaintStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             * @description UTC timestamp when complaint was created.
+             */
+            created_at: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -162,6 +249,12 @@ export interface components {
              */
             password: string;
         };
+        /**
+         * ProcessingState
+         * @description Asynchronous AI pipeline processing states.
+         * @enum {string}
+         */
+        ProcessingState: "uploaded" | "transcribing" | "analyzing" | "done" | "failed";
         /**
          * UserPublic
          * @description Publicly safe representation of an authenticated user.
@@ -303,6 +396,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_complaint_api_v1_complaints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_complaint_api_v1_complaints_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintUploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_complaint_api_v1_complaints__complaint_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: {
+                shoption_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintUploadResponse"];
                 };
             };
             /** @description Validation Error */

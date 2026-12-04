@@ -141,6 +141,108 @@
           }
         }
       }
+    },
+    "/api/v1/complaints": {
+      "post": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "Upload voice complaint recording",
+        "description": "Public, rate-limited endpoint that validates audio size and magic bytes, encrypts audio at rest with AES-256-GCM, stores a complaint record in `uploaded` state, and queues background transcription and analysis.",
+        "operationId": "upload_complaint_api_v1_complaints_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_complaint_api_v1_complaints_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/complaints/{complaint_id}/retry": {
+      "post": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "Retry failed complaint processing",
+        "description": "Re-queues a failed complaint for background transcription and analysis.",
+        "operationId": "retry_complaint_api_v1_complaints__complaint_id__retry_post",
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          },
+          {
+            "name": "shoption_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shoption Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -168,6 +270,94 @@
         ],
         "title": "AuthMessageResponse",
         "description": "Simple confirmation payload for login/logout actions."
+      },
+      "Body_upload_complaint_api_v1_complaints_post": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "format": "binary",
+            "title": "Audio",
+            "description": "Audio recording (wav, mp3, m4a, ogg, webm, flac)."
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "customer_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_upload_complaint_api_v1_complaints_post"
+      },
+      "ComplaintStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "in_progress",
+          "resolved"
+        ],
+        "title": "ComplaintStatus",
+        "description": "Operational resolution status values."
+      },
+      "ComplaintUploadResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Unique complaint identifier."
+          },
+          "processing_state": {
+            "$ref": "#/components/schemas/ProcessingState",
+            "description": "Current pipeline processing state."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComplaintStatus",
+            "description": "Current operational triage status."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "UTC timestamp when complaint was created."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "processing_state",
+          "status",
+          "created_at"
+        ],
+        "title": "ComplaintUploadResponse",
+        "description": "Immediate 202 Accepted response returned after audio upload or retry enqueue.",
+        "example": {
+          "created_at": "2026-12-04T17:45:00Z",
+          "id": "5b6f3f2c-1c29-4f4c-8d47-9d72b9b5f102",
+          "processing_state": "uploaded",
+          "status": "pending"
+        }
       },
       "HTTPValidationError": {
         "properties": {
@@ -258,6 +448,18 @@
           "email": "admin@shoption.in",
           "password": "change_me_admin_password"
         }
+      },
+      "ProcessingState": {
+        "type": "string",
+        "enum": [
+          "uploaded",
+          "transcribing",
+          "analyzing",
+          "done",
+          "failed"
+        ],
+        "title": "ProcessingState",
+        "description": "Asynchronous AI pipeline processing states."
       },
       "UserPublic": {
         "properties": {
