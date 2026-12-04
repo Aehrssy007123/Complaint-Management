@@ -1,0 +1,84 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Shoption Complaint Management API",
+    "description": "Voice complaint intake, local speech-to-text, structured LLM analysis, and operations workflow API for Shoption.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health check",
+        "description": "Returns service liveness metadata, active environment, and UTC timestamp.",
+        "operationId": "get_health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "description": "Service health state."
+          },
+          "service": {
+            "type": "string",
+            "title": "Service",
+            "description": "Service identifier."
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "API semantic version."
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "Active APP_ENV value."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "UTC timestamp of the health check."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "environment",
+          "timestamp"
+        ],
+        "title": "HealthResponse",
+        "description": "Service liveness and configuration summary response.",
+        "example": {
+          "environment": "local",
+          "service": "shoption-complaint-api",
+          "status": "ok",
+          "timestamp": "2026-12-04T17:30:00Z",
+          "version": "0.1.0"
+        }
+      }
+    }
+  }
+}

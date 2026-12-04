@@ -1,0 +1,80 @@
+# Shoption Product Catalog
+# Used to normalize LLM-extracted product names to canonical product identifiers.
+# Edit carefully: changes affect product normalization behavior and should be reflected in docs/ai/product-normalization.md.
+
+version: "1.0"
+
+products:
+  - id: gbru
+    canonical_name: "GBRU"
+    category: "Biogas & Renewable"
+    aliases:
+      - "Gobar Gas"
+      - "GBRU Unit"
+      - "Biogas Unit"
+      - "Biogas Plant"
+      - "Shoption GBRU"
+      - "जीबीआरयू"
+      - "गोबर गॅस"
+      - "गोबर गैस"
+
+  - id: nova
+    canonical_name: "NOVA"
+    category: "Agri Machinery"
+    aliases:
+      - "Shoption NOVA"
+      - "Nova Machine"
+      - "Nova System"
+      - "नोव्हा"
+      - "नोवा"
+
+  - id: iot-controller
+    canonical_name: "IoT Smart Controller"
+    category: "IoT & Automation"
+    aliases:
+      - "IoT Device"
+      - "IoT Box"
+      - "Smart Controller"
+      - "Telemetry Unit"
+      - "Sensor Hub"
+      - "आयओटी"
+      - "स्मार्ट कंट्रोलर"
+
+  - id: iot-moisture-sensor
+    canonical_name: "IoT Soil Moisture Sensor"
+    category: "IoT & Automation"
+    aliases:
+      - "Soil Sensor"
+      - "Moisture Sensor"
+      - "Field Sensor"
+      - "मॉइश्चर सेंसर"
+
+  - id: solar-pump-controller
+    canonical_name: "Solar Pump Controller"
+    category: "Farm Equipment"
+    aliases:
+      - "Pump Controller"
+      - "Solar Motor Controller"
+      - "Water Pump Unit"
+      - "पंप कंट्रोलर"
+      - "सोलर पंप"
+
+  - id: chaff-cutter
+    canonical_name: "Electric Chaff Cutter"
+    category: "Farm Equipment"
+    aliases:
+      - "Chaff Cutter"
+      - "Fodder Cutter"
+      - "Kadba Kutti"
+      - "कडबा कुट्टी"
+      - "चारा कटर"
+
+  - id: sprayer-unit
+    canonical_name: "Power Sprayer Unit"
+    category: "Farm Equipment"
+    aliases:
+      - "Sprayer"
+      - "Battery Sprayer"
+      - "Agri Sprayer"
+      - "फवारणी पंप"
+      - "स्प्रेयर"
