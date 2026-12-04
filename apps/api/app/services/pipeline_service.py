@@ -1,17 +1,20 @@
-"""Asynchronous complaint AI processing pipeline (Phase 3: STT up to transcript)."""
+"""Asynchronous complaint AI processing pipeline (STT -> LLM Analysis -> Done)."""
 
 from __future__ import annotations
 
 import logging
 import uuid
 
+from app.adapters.llm.base import LLMError
 from app.adapters.queue.base import QueueAdapter
 from app.adapters.storage.base import StorageAdapter, StorageError
 from app.adapters.stt.base import STTAdapter, STTError
 from app.core.config import Settings
 from app.core.crypto import CryptoError, decrypt_audio_bytes
 from app.models.enums import ProcessingState
+from app.prompts.loader import PromptLoadError
 from app.repositories.complaint_repo import ComplaintRepository
+from app.services.analysis_service import AnalysisService
 
 logger = logging.getLogger(__name__)
 
@@ -25,17 +28,19 @@ class PipelineService:
         complaint_repo: ComplaintRepository,
         storage: StorageAdapter,
         stt: STTAdapter,
+        analysis_service: AnalysisService,
         queue: QueueAdapter,
         settings: Settings,
     ) -> None:
         self._repo = complaint_repo
         self._storage = storage
         self._stt = stt
+        self._analysis = analysis_service
         self._queue = queue
         self._settings = settings
 
     def process_complaint(self, complaint_id_raw: str) -> ProcessingState:
-        """Run the pipeline for `complaint_id_raw` up to transcript persistence."""
+        """Run full STT and LLM analysis pipeline for `complaint_id_raw`."""
         try:
             complaint_id = uuid.UUID(complaint_id_raw)
         except ValueError:
@@ -56,7 +61,6 @@ class PipelineService:
             raw_audio = decrypt_audio_bytes(encrypted_blob, self._settings.AUDIO_ENCRYPTION_KEY)
             stt_result = self._stt.transcribe(raw_audio, filename=complaint.original_filename)
 
-            # Persist transcript and advance to analyzing (LLM analysis added in Phase 4)
             self._repo.save_transcription(
                 complaint,
                 transcript=stt_result.transcript,
@@ -67,12 +71,38 @@ class PipelineService:
                 next_state=ProcessingState.ANALYZING,
             )
             self._queue.publish_state_event(str(complaint.id), ProcessingState.ANALYZING)
-            return ProcessingState.ANALYZING
 
-        except (STTError, StorageError, CryptoError) as exc:
+            # Stage 2: LLM Analysis + Product Normalization + SLA + Confidence Flag
+            analyzed = self._analysis.analyze(
+                transcript_en=stt_result.transcript_en,
+                detected_language=stt_result.language,
+                created_at=complaint.created_at,
+            )
+            self._repo.save_analysis(
+                complaint,
+                product=analyzed.product,
+                category=analyzed.analysis.category,
+                summary=analyzed.analysis.summary,
+                priority=analyzed.analysis.priority,
+                priority_reason=analyzed.analysis.priority_reason,
+                sentiment=analyzed.analysis.sentiment,
+                confidence=analyzed.analysis.confidence,
+                needs_review=analyzed.needs_review,
+                ai_original=analyzed.ai_original,
+                suggested_reply=analyzed.analysis.suggested_reply,
+                key_issues=analyzed.analysis.key_issues,
+                prompt_version=analyzed.prompt_version,
+                llm_model=analyzed.llm_model,
+                sla_due_at=analyzed.sla_due_at,
+                next_state=ProcessingState.DONE,
+            )
+            self._queue.publish_state_event(str(complaint.id), ProcessingState.DONE)
+            return ProcessingState.DONE
+
+        except (STTError, LLMError, PromptLoadError, StorageError, CryptoError) as exc:
             safe_message = str(exc)
             logger.warning(
-                "Complaint %s failed during transcription: %s",
+                "Complaint %s failed during pipeline processing: %s",
                 complaint.id,
                 safe_message,
             )
@@ -88,7 +118,7 @@ class PipelineService:
             )
             return ProcessingState.FAILED
         except Exception:
-            safe_message = "Unexpected error while processing audio recording."
+            safe_message = "Unexpected error while processing complaint recording."
             logger.exception("Unexpected pipeline failure for complaint %s", complaint.id)
             self._repo.update_processing_state(
                 complaint,

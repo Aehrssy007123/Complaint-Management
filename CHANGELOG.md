@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+### Added
+- **Phase 4:** `LLMAdapter` interface with `AnthropicLLMAdapter` and `OpenAILLMAdapter` (`LLM_MODEL` strictly from `.env`), versioned prompt `complaint_analysis.v1.md`, strict Pydantic v2 output validation (`ComplaintAnalysisOutput`) with automatic retry-once on validation failure, optional transcript phone-number redaction (`REDACT_PII_BEFORE_LLM`), `ProductCatalog` normalization against `catalog/products.yaml`, `CONFIDENCE_THRESHOLD` `needs_review` flagging, SLA due-date calculation, full `uploaded -> transcribing -> analyzing -> done` pipeline, and Phase 4 AI documentation (`complaint-analysis.md`, `prompts.md`, `product-normalization.md`, `confidence-and-review.md`, `sla-and-priority.md`).
+
 ## [0.1.0] - 2026-12-04
 
 ### Added
