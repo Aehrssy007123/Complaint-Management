@@ -28,5 +28,5 @@ Every AI capability in this repository is documented under `docs/ai/` using the 
 | [sla-and-priority.md](sla-and-priority.md) | Phase 4 | Priority rules and SLA due-date computation |
 | [human-in-the-loop.md](human-in-the-loop.md) | Phase 7 | Admin overrides, `ai_original` snapshot, audit logging |
 | [duplicate-detection.md](duplicate-detection.md) | Phase 8 | `pgvector` cosine similarity within `DUPLICATE_WINDOW_DAYS` |
-| `evaluation.md` | Phase 9 | Measured benchmarks produced by `scripts/evaluate.py` |
-| `limitations-and-privacy.md` | Phase 9 | Model card, known limitations, and PII protections |
+| [evaluation.md](evaluation.md) | Phase 9 | Measured benchmarks produced by `scripts/evaluate.py` |
+| [limitations-and-privacy.md](limitations-and-privacy.md) | Phase 9 | Model card, known limitations, and PII protections |

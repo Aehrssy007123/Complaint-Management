@@ -40,6 +40,7 @@ export function AudioTranscriptPlayer({
     const ws = WaveSurfer.create({
       container,
       media: audioEl,
+      fetchParams: { credentials: "include" },
       waveColor: "#D1D5DB",
       progressColor: "#15803D",
       cursorColor: "#15803D",
