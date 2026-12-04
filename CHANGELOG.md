@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+### Added
+- **Phase 7:** Two-column Complaint Detail page (`/complaints/[id]`) featuring `wavesurfer.js` waveform playback over authenticated HTTP Range audio streaming, click-to-seek transcript with active segment highlighting, English translation toggle, admin analysis override form (`Suggested` vs `Corrected by admin` + original AI comparison), copyable suggested reply, operational status dropdown + timeline, SLA countdown/overdue badge, failed-item retry button, and `docs/ai/human-in-the-loop.md`.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added
