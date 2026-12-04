@@ -38,9 +38,12 @@ sequenceDiagram
     RQ->>STT: Transcribe + translate locally
     RQ->>DB: Save encrypted transcripts, segments, language, state -> analyzing
     RQ->>RQ: Publish SSE 'analyzing'
+    RQ->>LLM: Analyze English transcript (optional phone redaction)
+    RQ->>DB: Normalize product, compute SLA & needs_review, state -> done
+    RQ->>RQ: Publish SSE 'done'
 ```
 
-*(Phase 4 adds the LLM analysis, product normalization, SLA, and embedding stages transitioning `analyzing` -> `done`.)*
+*(Phase 8 adds local 384-dim embedding persistence and duplicate detection inside the final post-processing stage.)*
 
 ## 5. Configuration (`.env` keys)
 

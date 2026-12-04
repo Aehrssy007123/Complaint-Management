@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.adapters.llm import LLMAdapter, create_llm_adapter
 from app.adapters.queue import QueueAdapter, create_queue_adapter
 from app.adapters.storage import StorageAdapter, create_storage_adapter
 from app.adapters.stt import STTAdapter, create_stt_adapter
@@ -38,6 +39,12 @@ def _cached_queue(redis_url: str) -> QueueAdapter:
 def _cached_stt(provider: str, model: str, compute_type: str) -> STTAdapter:
     del provider, model, compute_type
     return create_stt_adapter(get_settings())
+
+
+@lru_cache(maxsize=1)
+def _cached_llm(provider: str, model: str) -> LLMAdapter:
+    del provider, model
+    return create_llm_adapter(get_settings())
 
 
 @lru_cache(maxsize=1)
@@ -77,6 +84,13 @@ def get_stt_adapter(
         settings.WHISPER_MODEL,
         settings.WHISPER_COMPUTE_TYPE,
     )
+
+
+def get_llm_adapter(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> LLMAdapter:
+    """Provide the configured LLM adapter."""
+    return _cached_llm(settings.LLM_PROVIDER, settings.LLM_MODEL)
 
 
 def get_rate_limiter(

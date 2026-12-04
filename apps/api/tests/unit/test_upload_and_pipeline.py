@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app.adapters.llm.base import LLMAdapter, LLMCompletionResult
 from app.adapters.queue.base import QueueAdapter
 from app.adapters.storage.local import LocalStorageAdapter
 from app.adapters.stt.base import (
@@ -27,8 +28,15 @@ from app.core.dependencies import (
 from app.core.rate_limit import RateLimiter
 from app.main import create_app
 from app.models.complaint import Complaint
-from app.models.enums import ComplaintStatus, ProcessingState
+from app.models.enums import (
+    ComplaintCategory,
+    ComplaintPriority,
+    ComplaintSentiment,
+    ComplaintStatus,
+    ProcessingState,
+)
 from app.models.user import User
+from app.services.analysis_service import AnalysisService
 from app.services.complaint_service import ComplaintService
 from app.services.pipeline_service import PipelineService
 from fastapi import HTTPException, status
@@ -102,6 +110,45 @@ class _MemoryComplaintRepo:
         complaint.error_message = None
         return complaint
 
+    def save_analysis(
+        self,
+        complaint: Complaint,
+        *,
+        product: str,
+        category: ComplaintCategory,
+        summary: str,
+        priority: ComplaintPriority,
+        priority_reason: str,
+        sentiment: ComplaintSentiment,
+        confidence: float,
+        needs_review: bool,
+        ai_original: dict[str, Any],
+        suggested_reply: str,
+        key_issues: list[str],
+        prompt_version: str,
+        llm_model: str,
+        sla_due_at: datetime,
+        next_state: ProcessingState = ProcessingState.DONE,
+    ) -> Complaint:
+        complaint.product = product
+        complaint.category = category
+        complaint.summary = summary
+        complaint.priority = priority
+        complaint.priority_reason = priority_reason
+        complaint.sentiment = sentiment
+        complaint.confidence = confidence
+        complaint.needs_review = needs_review
+        complaint.ai_original = ai_original
+        complaint.admin_corrected = False
+        complaint.suggested_reply = suggested_reply
+        complaint.key_issues = key_issues
+        complaint.prompt_version = prompt_version
+        complaint.llm_model = llm_model
+        complaint.sla_due_at = sla_due_at
+        complaint.processing_state = next_state
+        complaint.error_message = None
+        return complaint
+
     def reset_for_retry(self, complaint: Complaint) -> Complaint:
         complaint.processing_state = ProcessingState.UPLOADED
         complaint.error_message = None
@@ -165,6 +212,29 @@ class _StubSTT(STTAdapter):
             ],
             language="Hindi",
             model_name="faster-whisper:small",
+        )
+
+
+class _StubLLM(LLMAdapter):
+    def generate_json(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        previous_output: str | None = None,
+        validation_error: str | None = None,
+    ) -> LLMCompletionResult:
+        del system_prompt, user_prompt, previous_output, validation_error
+        return LLMCompletionResult(
+            raw_text=(
+                '{"product":"GBRU Unit","category":"Manufacturing Issue",'
+                '"summary":"The customer reports their GBRU unit is not turning on.",'
+                '"priority":"High","priority_reason":"Unit is non-functional.",'
+                '"sentiment":"Frustrated","confidence":0.91,'
+                '"suggested_reply":"हमें खेद है, हमारी तकनीकी टीम आपसे शीघ्र संपर्क करेगी।",'
+                '"key_issues":["GBRU unit fails to power on"]}'
+            ),
+            model_name="anthropic:claude-3-5-sonnet-latest",
         )
 
 
@@ -271,10 +341,12 @@ def test_upload_encrypts_audio_runs_pipeline_and_supports_retry(tmp_path: Path) 
     assert queue.enqueued == [str(complaint_id)]
 
     # Run failing STT pipeline -> sets failed with safe message
+    analysis_service = AnalysisService(llm=_StubLLM(), settings=settings)
     failing_pipeline = PipelineService(
         complaint_repo=repo,  # type: ignore[arg-type]
         storage=storage,
         stt=_StubSTT(fail_silent=True),
+        analysis_service=analysis_service,
         queue=queue,
         settings=settings,
     )
@@ -300,22 +372,31 @@ def test_upload_encrypts_audio_runs_pipeline_and_supports_retry(tmp_path: Path) 
     assert retry_resp.status_code == 202
     assert retry_resp.json()["processing_state"] == "uploaded"
 
-    # Re-run with working STT -> saves transcript & moves to analyzing
+    # Re-run with working STT + LLM -> saves transcript + analysis & moves to done
     ok_pipeline = PipelineService(
         complaint_repo=repo,  # type: ignore[arg-type]
         storage=storage,
         stt=_StubSTT(fail_silent=False),
+        analysis_service=analysis_service,
         queue=queue,
         settings=settings,
     )
     final_ok = ok_pipeline.process_complaint(str(complaint_id))
-    assert final_ok == ProcessingState.ANALYZING
+    assert final_ok == ProcessingState.DONE
     assert stored_record.language == "Hindi"
     assert stored_record.transcript_en == "My GBRU unit is not turning on."
     assert stored_record.stt_model == "faster-whisper:small"
+    assert stored_record.product == "GBRU"
+    assert stored_record.category == ComplaintCategory.MANUFACTURING_ISSUE
+    assert stored_record.priority == ComplaintPriority.HIGH
+    assert stored_record.needs_review is False
+    assert stored_record.prompt_version == "v1"
+    assert stored_record.sla_due_at is not None
+    assert stored_record.ai_original is not None
     assert len(stored_record.transcript_segments or []) == 1
 
-    # Retrying an in-flight complaint returns 409
+    # Re-test conflict when complaint is in-flight
+    stored_record.processing_state = ProcessingState.ANALYZING
     assert client.post(f"/api/v1/complaints/{complaint_id}/retry").status_code == 409
 
     # Rate limit triggers 429 on 3rd upload (max_calls=2)
