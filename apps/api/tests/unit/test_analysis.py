@@ -68,10 +68,10 @@ def _settings(*, redact_pii: bool = True, confidence_threshold: float = 0.6) -> 
         ADMIN_SEED_EMAIL="admin@shoption.in",
         ADMIN_SEED_PASSWORD="strongpassword123",
         DATA_ENCRYPTION_KEYS="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        AUDIO_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        LLM_PROVIDER="anthropic",
-        LLM_MODEL="claude-3-5-sonnet-latest",
-        ANTHROPIC_API_KEY="sk-ant-test",
+        AUDIO_ENCRYPTION_KEY="ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+        LLM_PROVIDER="openai",
+        LLM_MODEL="gpt-4o-mini",
+        OPENAI_API_KEY="sk-openai-test-key",
         PROMPT_VERSION="v1",
         CONFIDENCE_THRESHOLD=confidence_threshold,
         REDACT_PII_BEFORE_LLM=redact_pii,
@@ -258,10 +258,10 @@ def test_llm_adapters_and_factory_with_mock_clients() -> None:
     oa_res = oa_adapter.generate_json(system_prompt="sys", user_prompt="usr")
     assert oa_res.model_name == "openai:gpt-test-model"
 
-    s_ant = _settings()
-    assert isinstance(create_llm_adapter(s_ant), AnthropicLLMAdapter)
+    s_oa = _settings()
+    assert isinstance(create_llm_adapter(s_oa), OpenAILLMAdapter)
 
-    s_oa = Settings(
+    s_ant = Settings(
         _env_file=None,
         APP_ENV="test",
         DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
@@ -270,9 +270,9 @@ def test_llm_adapters_and_factory_with_mock_clients() -> None:
         ADMIN_SEED_EMAIL="admin@shoption.in",
         ADMIN_SEED_PASSWORD="strongpassword123",
         DATA_ENCRYPTION_KEYS="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        AUDIO_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        LLM_PROVIDER="openai",
-        LLM_MODEL="gpt-4o-mini",
-        OPENAI_API_KEY="sk-oa-test",
+        AUDIO_ENCRYPTION_KEY="ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+        LLM_PROVIDER="anthropic",
+        LLM_MODEL="claude-3-5-sonnet-latest",
+        ANTHROPIC_API_KEY="sk-ant-test-key",
     )
-    assert isinstance(create_llm_adapter(s_oa), OpenAILLMAdapter)
+    assert isinstance(create_llm_adapter(s_ant), AnthropicLLMAdapter)

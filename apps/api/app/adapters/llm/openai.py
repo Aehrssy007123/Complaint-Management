@@ -1,4 +1,4 @@
-"""OpenAI LLM adapter using the official OpenAI SDK."""
+"""OpenAI LLM adapter (primary provider) using the official OpenAI SDK."""
 
 from __future__ import annotations
 
@@ -7,7 +7,16 @@ from typing import Any
 import openai
 from openai.types.chat import ChatCompletionMessageParam
 
-from app.adapters.llm.base import LLMAdapter, LLMCompletionResult, LLMError, LLMTimeoutError
+from app.adapters.llm.base import (
+    LLMAdapter,
+    LLMAuthError,
+    LLMCompletionResult,
+    LLMError,
+    LLMModelNotFoundError,
+    LLMRateLimitError,
+    LLMTimeoutError,
+)
+from app.core.logging import redact_sensitive_text
 
 
 class OpenAILLMAdapter(LLMAdapter):
@@ -18,10 +27,14 @@ class OpenAILLMAdapter(LLMAdapter):
         *,
         api_key: str,
         model_name: str,
+        timeout_seconds: int = 60,
         client: Any | None = None,
     ) -> None:
         self._model_name = model_name
-        self._client = client or openai.OpenAI(api_key=api_key, timeout=60.0)
+        self._client = client or openai.OpenAI(
+            api_key=api_key,
+            timeout=float(timeout_seconds),
+        )
 
     def generate_json(
         self,
@@ -58,8 +71,19 @@ class OpenAILLMAdapter(LLMAdapter):
             )
         except openai.APITimeoutError as exc:
             raise LLMTimeoutError("LLM provider timed out during analysis.") from exc
+        except openai.AuthenticationError as exc:
+            raise LLMAuthError("Invalid OpenAI API key.") from exc
+        except openai.RateLimitError as exc:
+            safe = redact_sensitive_text(str(exc))
+            raise LLMRateLimitError(f"OpenAI billing/quota or rate limit error: {safe}") from exc
+        except (openai.NotFoundError, openai.BadRequestError) as exc:
+            safe = redact_sensitive_text(str(exc))
+            raise LLMModelNotFoundError(
+                f"Wrong model name or invalid request ({self._model_name}): {safe}"
+            ) from exc
         except openai.APIError as exc:
-            raise LLMError("LLM provider request failed.") from exc
+            safe = redact_sensitive_text(str(exc))
+            raise LLMError(f"OpenAI API request failed: {safe}") from exc
 
         choices = getattr(response, "choices", []) or []
         if not choices:

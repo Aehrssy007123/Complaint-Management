@@ -18,7 +18,7 @@ flowchart LR
     API -->|Enqueue Job| Q[(Redis + RQ)]
     Q --> WK[RQ Worker]
     WK -->|Local STT| FW[faster-whisper]
-    WK -->|Transcript Text Only| LLM[Anthropic / OpenAI Adapter]
+    WK -->|Transcript Text Only| LLM[OpenAI / Anthropic Adapter]
     WK -->|384d Embeddings| EMB[sentence-transformers]
     WK -->|State Events| Q
     Q -->|Pub/Sub SSE| API

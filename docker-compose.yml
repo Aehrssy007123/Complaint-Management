@@ -3,16 +3,12 @@ services:
     image: pgvector/pgvector:pg16
     container_name: shoption-postgres
     env_file: .env
-    environment:
-      POSTGRES_USER: shoption
-      POSTGRES_PASSWORD: change_me_db_password
-      POSTGRES_DB: complaints
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shoption -d complaints"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-shoption} -d $${POSTGRES_DB:-complaints}"]
       interval: 5s
       timeout: 5s
       retries: 10

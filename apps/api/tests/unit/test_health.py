@@ -18,10 +18,10 @@ def _build_test_settings() -> Settings:
         ADMIN_SEED_EMAIL="admin@shoption.in",
         ADMIN_SEED_PASSWORD="strongpassword123",
         DATA_ENCRYPTION_KEYS="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        AUDIO_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        LLM_PROVIDER="anthropic",
-        LLM_MODEL="claude-3-5-sonnet-latest",
-        ANTHROPIC_API_KEY="sk-ant-test",
+        AUDIO_ENCRYPTION_KEY="ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+        LLM_PROVIDER="openai",
+        LLM_MODEL="gpt-4o-mini",
+        OPENAI_API_KEY="sk-openai-test-key",
     )
 
 

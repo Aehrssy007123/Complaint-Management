@@ -1,4 +1,4 @@
-"""Anthropic (Claude) LLM adapter using the official Anthropic SDK."""
+"""Anthropic (Claude) LLM adapter (optional alternative) using the Anthropic SDK."""
 
 from __future__ import annotations
 
@@ -7,7 +7,16 @@ from typing import Any
 import anthropic
 from anthropic.types import MessageParam
 
-from app.adapters.llm.base import LLMAdapter, LLMCompletionResult, LLMError, LLMTimeoutError
+from app.adapters.llm.base import (
+    LLMAdapter,
+    LLMAuthError,
+    LLMCompletionResult,
+    LLMError,
+    LLMModelNotFoundError,
+    LLMRateLimitError,
+    LLMTimeoutError,
+)
+from app.core.logging import redact_sensitive_text
 
 
 class AnthropicLLMAdapter(LLMAdapter):
@@ -18,10 +27,14 @@ class AnthropicLLMAdapter(LLMAdapter):
         *,
         api_key: str,
         model_name: str,
+        timeout_seconds: int = 60,
         client: Any | None = None,
     ) -> None:
         self._model_name = model_name
-        self._client = client or anthropic.Anthropic(api_key=api_key, timeout=60.0)
+        self._client = client or anthropic.Anthropic(
+            api_key=api_key,
+            timeout=float(timeout_seconds),
+        )
 
     def generate_json(
         self,
@@ -56,8 +69,21 @@ class AnthropicLLMAdapter(LLMAdapter):
             )
         except anthropic.APITimeoutError as exc:
             raise LLMTimeoutError("LLM provider timed out during analysis.") from exc
+        except anthropic.AuthenticationError as exc:
+            raise LLMAuthError("Invalid Anthropic API key.") from exc
+        except anthropic.RateLimitError as exc:
+            safe = redact_sensitive_text(str(exc))
+            raise LLMRateLimitError(
+                f"Anthropic billing/quota or rate limit error: {safe}"
+            ) from exc
+        except (anthropic.NotFoundError, anthropic.BadRequestError) as exc:
+            safe = redact_sensitive_text(str(exc))
+            raise LLMModelNotFoundError(
+                f"Wrong model name or invalid request ({self._model_name}): {safe}"
+            ) from exc
         except anthropic.APIError as exc:
-            raise LLMError("LLM provider request failed.") from exc
+            safe = redact_sensitive_text(str(exc))
+            raise LLMError(f"Anthropic API request failed: {safe}") from exc
 
         text_blocks = [
             str(getattr(block, "text", ""))

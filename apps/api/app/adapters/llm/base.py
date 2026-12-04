@@ -14,6 +14,18 @@ class LLMTimeoutError(LLMError):
     """Raised when an LLM API call exceeds the configured timeout."""
 
 
+class LLMAuthError(LLMError):
+    """Raised when the provider rejects the configured API key."""
+
+
+class LLMRateLimitError(LLMError):
+    """Raised on provider rate limit, billing, or quota errors."""
+
+
+class LLMModelNotFoundError(LLMError):
+    """Raised when the configured LLM_MODEL is invalid or unavailable."""
+
+
 @dataclass(frozen=True)
 class LLMCompletionResult:
     """Raw completion returned by an LLM adapter."""

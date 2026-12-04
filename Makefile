@@ -1,4 +1,4 @@
-.PHONY: up down logs api-dev web-dev worker lint typecheck test migrate seed evaluate openapi docs-env
+.PHONY: up down logs api-dev web-dev worker lint typecheck test migrate seed-admin seed evaluate check-llm openapi docs-env
 
 up:
 	docker compose up -d --build
@@ -41,6 +41,9 @@ seed:
 
 evaluate:
 	cd apps/api && python -m scripts.evaluate
+
+check-llm:
+	cd apps/api && python -m scripts.check_llm
 
 openapi:
 	cd apps/api && python -m scripts.export_openapi

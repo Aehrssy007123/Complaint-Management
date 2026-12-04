@@ -35,7 +35,7 @@ This document defines the security controls, cryptographic design, authenticatio
 
 - **Password hashing:** `argon2-cffi` configured explicitly with `Type.ID` (**Argon2id**).
 - **Session transport:** Signed `HS256` JWT stored in an `httpOnly`, `SameSite=Strict` cookie (`shoption_access_token`), preventing JavaScript (`document.cookie`) access and CSRF via cross-site form submissions.
-- **Secure flag:** Enabled automatically whenever `APP_ENV` is `staging` or `production`, or `API_BASE_URL` uses `https://` (`Settings.cookie_secure`).
+- **Secure flag:** Controlled by `COOKIE_SECURE` (default `false` for local HTTP) and automatically forced `true` whenever `APP_ENV` is `staging` or `production`, or `API_BASE_URL` uses `https://` (`Settings.cookie_secure`).
 - **Endpoints:**
   - `POST /api/v1/auth/login` — verifies credentials and sets session cookie.
   - `POST /api/v1/auth/logout` — clears session cookie.

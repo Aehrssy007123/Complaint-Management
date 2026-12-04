@@ -5,6 +5,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+_TEST_DB_FERNET_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+_TEST_AUDIO_AES_KEY = "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA="
+
 
 def _seed_test_environment() -> None:
     """Ensure required settings exist for unit tests even when root `.env` is absent."""
@@ -13,21 +16,26 @@ def _seed_test_environment() -> None:
         "API_BASE_URL": "http://localhost:8000",
         "WEB_BASE_URL": "http://localhost:3000",
         "NEXT_PUBLIC_API_URL": "http://localhost:8000/api/v1",
+        "POSTGRES_USER": "shoption",
+        "POSTGRES_PASSWORD": "test_db_password_value",
+        "POSTGRES_DB": "complaints_test",
         "DATABASE_URL": "postgresql+psycopg://shoption:testpass@localhost:5432/complaints_test",
         "REDIS_URL": "redis://localhost:6379/15",
         "JWT_SECRET": "test-jwt-secret-must-be-at-least-32-characters-long",
         "JWT_EXPIRE_MINUTES": "60",
+        "COOKIE_SECURE": "false",
         "ADMIN_SEED_EMAIL": "admin@shoption.in",
         "ADMIN_SEED_PASSWORD": "test_admin_password",
-        "DATA_ENCRYPTION_KEYS": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        "AUDIO_ENCRYPTION_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        "DATA_ENCRYPTION_KEYS": _TEST_DB_FERNET_KEY,
+        "AUDIO_ENCRYPTION_KEY": _TEST_AUDIO_AES_KEY,
         "STT_PROVIDER": "faster_whisper",
         "WHISPER_MODEL": "tiny",
         "WHISPER_COMPUTE_TYPE": "int8",
-        "LLM_PROVIDER": "anthropic",
-        "LLM_MODEL": "claude-3-5-sonnet-latest",
-        "ANTHROPIC_API_KEY": "sk-ant-test-key",
-        "OPENAI_API_KEY": "",
+        "LLM_PROVIDER": "openai",
+        "LLM_MODEL": "gpt-4o-mini",
+        "LLM_TIMEOUT_SECONDS": "60",
+        "OPENAI_API_KEY": "sk-openai-test-key",
+        "ANTHROPIC_API_KEY": "",
         "PROMPT_VERSION": "v1",
         "CONFIDENCE_THRESHOLD": "0.6",
         "EMBEDDING_MODEL": "paraphrase-multilingual-MiniLM-L12-v2",

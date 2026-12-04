@@ -85,9 +85,9 @@ def test_storage_factory_selects_from_settings(tmp_path: Path) -> None:
         "ADMIN_SEED_EMAIL": "admin@shoption.in",
         "ADMIN_SEED_PASSWORD": "strongpassword123",
         "DATA_ENCRYPTION_KEYS": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        "AUDIO_ENCRYPTION_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        "LLM_MODEL": "claude-3-5-sonnet-latest",
-        "ANTHROPIC_API_KEY": "sk-ant-test",
+        "AUDIO_ENCRYPTION_KEY": "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+        "LLM_MODEL": "gpt-4o-mini",
+        "OPENAI_API_KEY": "sk-openai-test-key",
     }
     local_settings = Settings(
         _env_file=None,

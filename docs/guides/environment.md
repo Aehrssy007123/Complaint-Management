@@ -19,13 +19,16 @@ root-level `.env` file. Only `NEXT_PUBLIC_*` variables are exposed to the browse
 
 | Variable | Example / Default | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgresql+psycopg://shoption:change_me_db_password@postgres:5432/complaints` | PostgreSQL 16 + pgvector connection string (SQLAlchemy + psycopg driver) |
+| `POSTGRES_USER` | `shoption` | PostgreSQL role username used by Docker Compose and DATABASE_URL |
+| `POSTGRES_PASSWORD` | `change_me_db_password` | PostgreSQL role password (replace before staging/production deploy) |
+| `POSTGRES_DB` | `complaints` | PostgreSQL database name |
+| `DATABASE_URL` | `postgresql+psycopg://shoption:change_me_db_password@postgres:5432/complaints` | PostgreSQL 16 + pgvector URL (use host 'postgres' inside Docker, 'localhost' outside Docker) |
 
 ## Redis
 
 | Variable | Example / Default | Description |
 | --- | --- | --- |
-| `REDIS_URL` | `redis://redis:6379/0` | Redis connection URL used by RQ background jobs, pub/sub SSE, and rate limits |
+| `REDIS_URL` | `redis://redis:6379/0` | Redis connection URL (use host 'redis' inside Docker, 'localhost' outside Docker) |
 
 ## Auth
 
@@ -33,6 +36,7 @@ root-level `.env` file. Only `NEXT_PUBLIC_*` variables are exposed to the browse
 | --- | --- | --- |
 | `JWT_SECRET` | `change_me_to_a_long_random_secret_at_least_32_chars` | Secret key for signing JWT session cookies (minimum 32 random bytes) |
 | `JWT_EXPIRE_MINUTES` | `480` | JWT session expiration time in minutes |
+| `COOKIE_SECURE` | `false` | Set true when serving over HTTPS (automatically forced true in staging/production) |
 | `ADMIN_SEED_EMAIL` | `admin@shoption.in` | Initial administrator email created by the seed script |
 | `ADMIN_SEED_PASSWORD` | `change_me_admin_password` | Initial administrator password (Argon2id hashed on seed; replace before deploy) |
 
@@ -40,14 +44,14 @@ root-level `.env` file. Only `NEXT_PUBLIC_*` variables are exposed to the browse
 
 | Variable | Example / Default | Description |
 | --- | --- | --- |
-| `DATA_ENCRYPTION_KEYS` | `MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=` | Comma-separated Fernet keys for MultiFernet DB column encryption (first key encrypts, all decrypt) |
-| `AUDIO_ENCRYPTION_KEY` | `MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=` | 32-byte base64-encoded key for AES-256-GCM audio file encryption at rest |
+| `DATA_ENCRYPTION_KEYS` | `GENERATE_ME` | Comma-separated Fernet keys for MultiFernet DB encryption (MUST differ from AUDIO_ENCRYPTION_KEY) Generate: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" |
+| `AUDIO_ENCRYPTION_KEY` | `GENERATE_ME` | 32-byte base64 key for AES-256-GCM audio encryption at rest (MUST differ from DATA_ENCRYPTION_KEYS) Generate: python -c "import base64, secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())" |
 
 ## AI: Speech-to-Text
 
 | Variable | Example / Default | Description |
 | --- | --- | --- |
-| `STT_PROVIDER` | `faster_whisper` | STT adapter implementation: faster_whisper \| openai_whisper |
+| `STT_PROVIDER` | `faster_whisper` | STT adapter implementation: faster_whisper (local, audio stays on server) \| openai_whisper |
 | `WHISPER_MODEL` | `small` | Whisper model size/identifier (e.g. tiny, base, small, medium, large-v3) |
 | `WHISPER_COMPUTE_TYPE` | `int8` | Compute precision for faster-whisper (e.g. int8, float16, float32) |
 
@@ -55,10 +59,11 @@ root-level `.env` file. Only `NEXT_PUBLIC_*` variables are exposed to the browse
 
 | Variable | Example / Default | Description |
 | --- | --- | --- |
-| `LLM_PROVIDER` | `anthropic` | LLM adapter implementation: anthropic \| openai |
-| `LLM_MODEL` | `claude-3-5-sonnet-latest` | Exact model identifier passed to the configured LLM provider (never hardcoded) |
-| `ANTHROPIC_API_KEY` | `sk-ant-replace-me` | Anthropic API key (required when LLM_PROVIDER=anthropic) |
+| `LLM_PROVIDER` | `openai` | Primary LLM adapter implementation: openai \| anthropic |
+| `LLM_MODEL` | `set-me` | Exact model identifier passed to the configured LLM provider (check provider docs for current model) |
+| `LLM_TIMEOUT_SECONDS` | `60` | Timeout in seconds for LLM API calls |
 | `OPENAI_API_KEY` | `sk-openai-replace-me` | OpenAI API key (required when LLM_PROVIDER=openai or STT_PROVIDER=openai_whisper) |
+| `ANTHROPIC_API_KEY` | `sk-ant-replace-me` | Anthropic API key (required only when LLM_PROVIDER=anthropic) |
 | `PROMPT_VERSION` | `v1` | Versioned prompt template selector matching apps/api/app/prompts/complaint_analysis.<version>.md |
 | `CONFIDENCE_THRESHOLD` | `0.6` | Minimum AI confidence (0.0-1.0) below which complaints are flagged needs_review=true |
 | `REDACT_PII_BEFORE_LLM` | `true` | Redact phone numbers from transcripts before sending text to external LLM APIs |

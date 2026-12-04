@@ -24,7 +24,8 @@ sequenceDiagram
     participant ST as StorageAdapter (AES-256-GCM)
     participant DB as PostgreSQL
     participant RQ as Redis / RQ Worker
-    participant STT as STTAdapter
+    participant STT as STTAdapter (faster_whisper)
+    participant LLM as LLMAdapter (OpenAI default / Anthropic)
 
     C->>API: POST /api/v1/complaints
     API->>API: Rate limit + size + MIME + magic-byte check
@@ -54,6 +55,8 @@ sequenceDiagram
 | `AUDIO_ENCRYPTION_KEY` | 32-byte base64 key for AES-256-GCM audio encryption |
 | `RATE_LIMIT_UPLOADS_PER_MINUTE` | Sliding-window public upload limit per IP |
 | `RATE_LIMIT_BURST` | Burst allowance above per-minute rate |
+| `LLM_PROVIDER` | Primary LLM adapter (`openai` default \| `anthropic`) |
+| `LLM_TIMEOUT_SECONDS` | LLM API request timeout in seconds (`60`) |
 
 ## 6. Code Location
 

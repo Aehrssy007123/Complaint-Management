@@ -50,8 +50,8 @@ def _cached_stt(provider: str, model: str, compute_type: str) -> STTAdapter:
 
 
 @lru_cache(maxsize=1)
-def _cached_llm(provider: str, model: str) -> LLMAdapter:
-    del provider, model
+def _cached_llm(provider: str, model: str, timeout_seconds: int) -> LLMAdapter:
+    del provider, model, timeout_seconds
     return create_llm_adapter(get_settings())
 
 
@@ -104,7 +104,11 @@ def get_llm_adapter(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> LLMAdapter:
     """Provide the configured LLM adapter."""
-    return _cached_llm(settings.LLM_PROVIDER, settings.LLM_MODEL)
+    return _cached_llm(
+        settings.LLM_PROVIDER,
+        settings.LLM_MODEL,
+        settings.LLM_TIMEOUT_SECONDS,
+    )
 
 
 def get_embeddings_adapter(

@@ -215,8 +215,8 @@ def _setup_app(tmp_path: Path) -> tuple[TestClient, _RichMemoryRepo, list[uuid.U
         ADMIN_SEED_PASSWORD="strongpassword123",
         DATA_ENCRYPTION_KEYS="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         AUDIO_ENCRYPTION_KEY=key,
-        LLM_MODEL="claude-3-5-sonnet-latest",
-        ANTHROPIC_API_KEY="sk-ant-test",
+        LLM_MODEL="gpt-4o-mini",
+        OPENAI_API_KEY="sk-openai-test-key",
         STORAGE_PATH=str(tmp_path),
     )
     storage = LocalStorageAdapter(str(tmp_path))

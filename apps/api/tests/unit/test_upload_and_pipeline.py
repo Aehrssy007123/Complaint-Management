@@ -253,8 +253,8 @@ def _build_settings(tmp_path: Path) -> Settings:
         ADMIN_SEED_PASSWORD="strongpassword123",
         DATA_ENCRYPTION_KEYS="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         AUDIO_ENCRYPTION_KEY=key,
-        LLM_MODEL="claude-3-5-sonnet-latest",
-        ANTHROPIC_API_KEY="sk-ant-test",
+        LLM_MODEL="gpt-4o-mini",
+        OPENAI_API_KEY="sk-openai-test-key",
         STORAGE_PATH=str(tmp_path),
         MAX_UPLOAD_MB=1,
     )
