@@ -33,6 +33,18 @@ const nextConfig = {
   env: {
     ...loadPublicEnvFromRoot(),
   },
+  async rewrites() {
+    const target = process.env.API_PROXY_TARGET?.replace(/\/+$/, "");
+    if (!target) {
+      return [];
+    }
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${target}/api/v1/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

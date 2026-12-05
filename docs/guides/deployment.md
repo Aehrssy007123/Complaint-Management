@@ -22,6 +22,14 @@ Deploy the full **Shoption AI-Powered Complaint Management Portal** (`postgres`,
 2. Open ingress ports `80` and `443` in the VM's security list/firewall.
 3. No custom domain? Use `<YOUR_VPS_IP>.sslip.io` as `DOMAIN` for automatic free HTTPS via Caddy.
 
+## Option C: Frontend on Vercel + Backend Hosted Separately
+
+1. Import the repo on **Vercel** and set **Root Directory** to `apps/web`.
+2. Set these Vercel environment variables:
+   - `NEXT_PUBLIC_API_URL=/api/v1`
+   - `API_PROXY_TARGET=https://<your-backend-host>` (proxies `/api/v1/*` via [next.config.mjs](../../apps/web/next.config.mjs) so auth cookies stay same-origin).
+3. On your backend (`api` + `worker` + `postgres` + `redis` hosted on a VPS or Docker Space), set `WEB_BASE_URL=https://<your-app>.vercel.app` and `COOKIE_SECURE=true`.
+
 ## 2. Clone & Configure `.env`
 
 ```bash
