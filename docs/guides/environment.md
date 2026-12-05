@@ -59,11 +59,12 @@ root-level `.env` file. Only `NEXT_PUBLIC_*` variables are exposed to the browse
 
 | Variable | Example / Default | Description |
 | --- | --- | --- |
-| `LLM_PROVIDER` | `openai` | Primary LLM adapter implementation: openai \| anthropic |
+| `LLM_PROVIDER` | `openai` | Primary LLM adapter implementation: openai \| anthropic \| gemini \| mock |
 | `LLM_MODEL` | `set-me` | Exact model identifier passed to the configured LLM provider (check provider docs for current model) |
 | `LLM_TIMEOUT_SECONDS` | `60` | Timeout in seconds for LLM API calls |
 | `OPENAI_API_KEY` | `sk-openai-replace-me` | OpenAI API key (required when LLM_PROVIDER=openai or STT_PROVIDER=openai_whisper) |
 | `ANTHROPIC_API_KEY` | `sk-ant-replace-me` | Anthropic API key (required only when LLM_PROVIDER=anthropic) |
+| `GEMINI_API_KEY` | `gemini-replace-me` | Google Gemini API key (required only when LLM_PROVIDER=gemini) |
 | `PROMPT_VERSION` | `v1` | Versioned prompt template selector matching apps/api/app/prompts/complaint_analysis.<version>.md |
 | `CONFIDENCE_THRESHOLD` | `0.6` | Minimum AI confidence (0.0-1.0) below which complaints are flagged needs_review=true |
 | `REDACT_PII_BEFORE_LLM` | `true` | Redact phone numbers from transcripts before sending text to external LLM APIs |

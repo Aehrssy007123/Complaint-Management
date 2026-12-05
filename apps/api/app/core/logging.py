@@ -7,7 +7,8 @@ import re
 
 _PHONE_PATTERN = re.compile(r"(?<!\d)(?:\+?\d[\d\s\-]{7,13}\d)(?!\d)")
 _SECRET_PATTERN = re.compile(
-    r"(?i)(sk-[a-z0-9\-_]{8,}|bearer\s+[a-z0-9\-_.=]+|fernet:[a-z0-9\-_=]+)"
+    r"(?i)(sk-[a-z0-9\-_]{8,}|AIza[a-z0-9\-_]{10,}|key=[a-z0-9\-_]{10,}"
+    r"|bearer\s+[a-z0-9\-_.=]+|fernet:[a-z0-9\-_=]+)"
 )
 
 

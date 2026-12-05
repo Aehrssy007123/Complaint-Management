@@ -40,7 +40,7 @@ All fields are validated by `ComplaintAnalysisOutput`:
 
 1. `AnalysisService.analyze()` optionally redacts phone numbers (`REDACT_PII_BEFORE_LLM`).
 2. Loads versioned prompt `apps/api/app/prompts/complaint_analysis.<PROMPT_VERSION>.md`.
-3. Invokes `LLMAdapter.generate_json()` (`OpenAILLMAdapter` by default using `response_format={"type": "json_object"}`, or `AnthropicLLMAdapter` when `LLM_PROVIDER=anthropic`) with `LLM_MODEL` and `LLM_TIMEOUT_SECONDS`.
+3. Invokes `LLMAdapter.generate_json()` (`OpenAILLMAdapter` by default, or `AnthropicLLMAdapter`, `GeminiLLMAdapter`, or `MockLLMAdapter` selected via `LLM_PROVIDER`) with `LLM_MODEL` and `LLM_TIMEOUT_SECONDS`.
 4. Strips optional markdown fences and validates against `ComplaintAnalysisOutput` (including `<= 2` sentences on `summary`).
 5. On JSON or Pydantic validation failure, retries **once** with the previous output and exact validation error appended.
 6. Snapshots the initial output into `ai_original` (JSONB) and stores `prompt_version` and `llm_model`.
@@ -49,17 +49,18 @@ All fields are validated by `ComplaintAnalysisOutput`:
 
 | Key | Description |
 | --- | --- |
-| `LLM_PROVIDER` | `openai` (primary default) \| `anthropic` (optional alternative) |
+| `LLM_PROVIDER` | `openai` (primary default) \| `anthropic` \| `gemini` \| `mock` (disallowed in `production`) |
 | `LLM_MODEL` | Exact model identifier passed to the configured provider (never hardcoded) |
 | `LLM_TIMEOUT_SECONDS` | Request timeout in seconds for LLM API calls (default `60`) |
 | `OPENAI_API_KEY` | OpenAI API key (required when `LLM_PROVIDER=openai`) |
 | `ANTHROPIC_API_KEY` | Anthropic API key (required when `LLM_PROVIDER=anthropic`) |
+| `GEMINI_API_KEY` | Google Gemini API key (required when `LLM_PROVIDER=gemini`) |
 | `PROMPT_VERSION` | Prompt file version selector (e.g. `v1`) |
 | `REDACT_PII_BEFORE_LLM` | Boolean toggle for phone-number redaction before LLM calls |
 
 ## 6. Code Location
 
-- Adapters: `apps/api/app/adapters/llm/{base.py,openai.py,anthropic.py,__init__.py}`
+- Adapters: `apps/api/app/adapters/llm/{base.py,openai.py,anthropic.py,gemini.py,mock.py,__init__.py}`
 - Schema: `apps/api/app/schemas/analysis.py`
 - Service: `apps/api/app/services/analysis_service.py`
 - PII Redaction: `apps/api/app/services/pii_redaction.py`

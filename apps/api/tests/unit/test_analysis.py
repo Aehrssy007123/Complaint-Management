@@ -276,3 +276,115 @@ def test_llm_adapters_and_factory_with_mock_clients() -> None:
         ANTHROPIC_API_KEY="sk-ant-test-key",
     )
     assert isinstance(create_llm_adapter(s_ant), AnthropicLLMAdapter)
+
+    import httpx
+    from app.adapters.llm import (
+        GeminiLLMAdapter,
+        LLMAuthError,
+        LLMModelNotFoundError,
+        LLMRateLimitError,
+        LLMTimeoutError,
+        MockLLMAdapter,
+    )
+
+    class _FakeHttpResponse:
+        def __init__(self, status_code: int, payload: dict[str, Any]) -> None:
+            self.status_code = status_code
+            self._payload = payload
+            self.text = json.dumps(payload)
+
+        def json(self) -> dict[str, Any]:
+            return self._payload
+
+    class _FakeHttpxClient:
+        def __init__(self, responses: list[Any]) -> None:
+            self._responses = responses
+            self.calls: list[dict[str, Any]] = []
+
+        def post(self, url: str, **kwargs: Any) -> Any:
+            self.calls.append({"url": url, **kwargs})
+            item = self._responses.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+    fake_gem_client = _FakeHttpxClient(
+        [
+            _FakeHttpResponse(
+                200,
+                {"candidates": [{"content": {"parts": [{"text": '{"ok": true}'}]}}]},
+            ),
+            _FakeHttpResponse(401, {"error": {"message": "API key invalid"}}),
+            _FakeHttpResponse(429, {"error": {"message": "Quota exceeded"}}),
+            _FakeHttpResponse(404, {"error": {"message": "Model not found"}}),
+            httpx.ReadTimeout("timed out"),
+        ]
+    )
+    gem_adapter = GeminiLLMAdapter(
+        api_key="AIzaTestGeminiKey123",
+        model_name="gemini-2.5-flash",
+        timeout_seconds=30,
+        client=fake_gem_client,
+    )
+    gem_res = gem_adapter.generate_json(
+        system_prompt="sys",
+        user_prompt="usr",
+        previous_output="bad",
+        validation_error="err",
+    )
+    assert gem_res.model_name == "gemini:gemini-2.5-flash"
+    assert gem_res.raw_text == '{"ok": true}'
+    assert fake_gem_client.calls[0]["headers"]["x-goog-api-key"] == "AIzaTestGeminiKey123"
+    assert fake_gem_client.calls[0]["json"]["generationConfig"]["responseMimeType"] == (
+        "application/json"
+    )
+    assert len(fake_gem_client.calls[0]["json"]["contents"]) == 3
+
+    with pytest.raises(LLMAuthError):
+        gem_adapter.generate_json(system_prompt="s", user_prompt="u")
+    with pytest.raises(LLMRateLimitError):
+        gem_adapter.generate_json(system_prompt="s", user_prompt="u")
+    with pytest.raises(LLMModelNotFoundError):
+        gem_adapter.generate_json(system_prompt="s", user_prompt="u")
+    with pytest.raises(LLMTimeoutError):
+        gem_adapter.generate_json(system_prompt="s", user_prompt="u")
+
+    s_gem = Settings(
+        _env_file=None,
+        APP_ENV="test",
+        DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
+        REDIS_URL="redis://localhost:6379/0",
+        JWT_SECRET="test-jwt-secret-at-least-32-chars-long",
+        ADMIN_SEED_EMAIL="admin@shoption.in",
+        ADMIN_SEED_PASSWORD="strongpassword123",
+        DATA_ENCRYPTION_KEYS="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        AUDIO_ENCRYPTION_KEY="ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+        LLM_PROVIDER="gemini",
+        LLM_MODEL="gemini-2.5-flash",
+        GEMINI_API_KEY="AIzaTestGeminiKey123",
+    )
+    assert isinstance(create_llm_adapter(s_gem), GeminiLLMAdapter)
+
+    s_mock = Settings(
+        _env_file=None,
+        APP_ENV="test",
+        DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
+        REDIS_URL="redis://localhost:6379/0",
+        JWT_SECRET="test-jwt-secret-at-least-32-chars-long",
+        ADMIN_SEED_EMAIL="admin@shoption.in",
+        ADMIN_SEED_PASSWORD="strongpassword123",
+        DATA_ENCRYPTION_KEYS="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        AUDIO_ENCRYPTION_KEY="ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+        LLM_PROVIDER="mock",
+        LLM_MODEL="mock",
+    )
+    mock_adapter = create_llm_adapter(s_mock)
+    assert isinstance(mock_adapter, MockLLMAdapter)
+    mock_analyzed = AnalysisService(llm=mock_adapter, settings=s_mock).analyze(
+        transcript_en="Gas is leaking from my GBRU weld.",
+        detected_language="English",
+    )
+    assert mock_analyzed.product == "GBRU"
+    assert mock_analyzed.analysis.category == ComplaintCategory.MANUFACTURING_ISSUE
+    assert mock_analyzed.analysis.priority == ComplaintPriority.HIGH
+    assert mock_analyzed.llm_model == "mock:mock"

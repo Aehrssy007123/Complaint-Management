@@ -169,18 +169,23 @@ def run_evaluation(
     llm_note = "Skipped (--mode stt); run `--mode all` with a live LLM key to measure."
 
     if mode == "all":
-        active_key = (
-            settings.OPENAI_API_KEY
-            if settings.LLM_PROVIDER == "openai"
-            else settings.ANTHROPIC_API_KEY
-        ).strip()
+        key_by_provider = {
+            "openai": settings.OPENAI_API_KEY,
+            "anthropic": settings.ANTHROPIC_API_KEY,
+            "gemini": settings.GEMINI_API_KEY,
+        }
+        active_key = key_by_provider.get(settings.LLM_PROVIDER, "").strip()
         model_name = settings.LLM_MODEL.strip().lower()
-        key_is_placeholder = (
+        key_is_placeholder = settings.LLM_PROVIDER != "mock" and (
             not active_key
             or "replace-me" in active_key.lower()
             or active_key == "sk-local-pending"
         )
-        model_is_placeholder = model_name in {"", "set-me", "eval-pending"}
+        model_is_placeholder = settings.LLM_PROVIDER != "mock" and model_name in {
+            "",
+            "set-me",
+            "eval-pending",
+        }
 
         if analysis_service is None and (model_is_placeholder or key_is_placeholder):
             llm_note = (

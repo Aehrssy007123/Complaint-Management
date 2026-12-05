@@ -88,11 +88,12 @@ class Settings(BaseSettings):
     WHISPER_COMPUTE_TYPE: str = Field(default="int8", min_length=1)
 
     # --- AI: LLM Analysis ----------------------------------------------------
-    LLM_PROVIDER: Literal["openai", "anthropic"] = "openai"
+    LLM_PROVIDER: Literal["openai", "anthropic", "gemini", "mock"] = "openai"
     LLM_MODEL: str = Field(..., min_length=1)
     LLM_TIMEOUT_SECONDS: int = Field(default=60, ge=1)
     OPENAI_API_KEY: str = ""
     ANTHROPIC_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
     PROMPT_VERSION: str = Field(default="v1", min_length=1)
     CONFIDENCE_THRESHOLD: float = Field(default=0.6, ge=0.0, le=1.0)
     REDACT_PII_BEFORE_LLM: bool = True
@@ -127,10 +128,14 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_provider_requirements(self) -> Settings:
         """Fail fast if credentials required by selected providers are missing."""
+        if self.LLM_PROVIDER == "mock" and self.APP_ENV == "production":
+            raise ValueError("LLM_PROVIDER=mock is not allowed when APP_ENV=production.")
         if self.LLM_PROVIDER == "openai" and not self.OPENAI_API_KEY.strip():
             raise ValueError("OPENAI_API_KEY is required when LLM_PROVIDER=openai.")
         if self.LLM_PROVIDER == "anthropic" and not self.ANTHROPIC_API_KEY.strip():
             raise ValueError("ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic.")
+        if self.LLM_PROVIDER == "gemini" and not self.GEMINI_API_KEY.strip():
+            raise ValueError("GEMINI_API_KEY is required when LLM_PROVIDER=gemini.")
         if self.STT_PROVIDER == "openai_whisper" and not self.OPENAI_API_KEY.strip():
             raise ValueError("OPENAI_API_KEY is required when STT_PROVIDER=openai_whisper.")
         if self.STORAGE_BACKEND == "s3" and (
@@ -161,6 +166,8 @@ class Settings(BaseSettings):
             secret_fields.append(("OPENAI_API_KEY", self.OPENAI_API_KEY))
         if self.LLM_PROVIDER == "anthropic":
             secret_fields.append(("ANTHROPIC_API_KEY", self.ANTHROPIC_API_KEY))
+        if self.LLM_PROVIDER == "gemini":
+            secret_fields.append(("GEMINI_API_KEY", self.GEMINI_API_KEY))
         if self.STORAGE_BACKEND == "s3":
             secret_fields.extend(
                 [

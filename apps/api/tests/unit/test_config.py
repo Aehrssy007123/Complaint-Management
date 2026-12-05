@@ -242,9 +242,78 @@ def test_local_env_allows_placeholder_secrets_when_present(
 
 def test_logging_redacts_phones_and_secrets() -> None:
     """Log redaction masks phone numbers and API keys."""
-    raw = "Caller +91 9876543210 failed with token sk-ant-secret123456"
+    raw = "Caller +91 9876543210 failed with token sk-ant-secret123456 and AIzaSyTestKey12345"
     redacted = redact_sensitive_text(raw)
     assert "9876543210" not in redacted
     assert "sk-ant-secret123456" not in redacted
+    assert "AIzaSyTestKey12345" not in redacted
     assert "[REDACTED_PHONE]" in redacted
     assert "[REDACTED_SECRET]" in redacted
+
+
+def test_gemini_and_mock_provider_validation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Gemini requires GEMINI_API_KEY; mock is allowed non-prod and blocked in production."""
+    for var in ("APP_ENV", "LLM_PROVIDER", "GEMINI_API_KEY", "OPENAI_API_KEY", "LLM_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+
+    missing_gemini = tmp_path / ".env.missing_gemini"
+    missing_gemini.write_text(
+        _base_non_local_env(
+            {
+                "LLM_PROVIDER": "gemini",
+                "LLM_MODEL": "gemini-2.5-flash",
+                "OPENAI_API_KEY": "",
+                "GEMINI_API_KEY": "",
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="GEMINI_API_KEY is required"):
+        Settings(_env_file=str(missing_gemini))  # type: ignore[call-arg]
+
+    placeholder_gemini = tmp_path / ".env.placeholder_gemini"
+    placeholder_gemini.write_text(
+        _base_non_local_env(
+            {
+                "LLM_PROVIDER": "gemini",
+                "LLM_MODEL": "gemini-2.5-flash",
+                "GEMINI_API_KEY": "gemini-replace-me",
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="GEMINI_API_KEY still contains a placeholder"):
+        Settings(_env_file=str(placeholder_gemini))  # type: ignore[call-arg]
+
+    mock_local = tmp_path / ".env.mock_local"
+    mock_local.write_text(
+        _base_non_local_env(
+            {
+                "APP_ENV": "local",
+                "LLM_PROVIDER": "mock",
+                "LLM_MODEL": "mock",
+                "OPENAI_API_KEY": "",
+            }
+        ),
+        encoding="utf-8",
+    )
+    loaded_mock = Settings(_env_file=str(mock_local))  # type: ignore[call-arg]
+    assert loaded_mock.LLM_PROVIDER == "mock"
+
+    mock_prod = tmp_path / ".env.mock_prod"
+    mock_prod.write_text(
+        _base_non_local_env(
+            {
+                "APP_ENV": "production",
+                "LLM_PROVIDER": "mock",
+                "LLM_MODEL": "mock",
+                "OPENAI_API_KEY": "",
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="LLM_PROVIDER=mock is not allowed"):
+        Settings(_env_file=str(mock_prod))  # type: ignore[call-arg]

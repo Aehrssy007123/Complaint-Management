@@ -93,3 +93,64 @@ def test_check_llm_reports_safe_errors_without_leaking_key() -> None:
     )
     assert ok_unset is False
     assert "set-me" in msg_unset
+
+
+def test_check_llm_supports_mock_and_gemini_providers() -> None:
+    """Mock succeeds offline and Gemini checks placeholder/secret redaction."""
+    mock_settings = Settings(
+        _env_file=None,
+        APP_ENV="local",
+        DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
+        REDIS_URL="redis://localhost:6379/0",
+        JWT_SECRET="test-jwt-secret-at-least-32-chars-long",
+        ADMIN_SEED_EMAIL="admin@shoption.in",
+        ADMIN_SEED_PASSWORD="strongpassword123",
+        DATA_ENCRYPTION_KEYS=_KEY_A,
+        AUDIO_ENCRYPTION_KEY=_KEY_B,
+        LLM_PROVIDER="mock",
+        LLM_MODEL="mock",
+    )
+    ok_mock, msg_mock = run_llm_check(settings=mock_settings)
+    assert ok_mock is True
+    assert msg_mock == "LLM OK"
+
+    gem_placeholder = Settings(
+        _env_file=None,
+        APP_ENV="local",
+        DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
+        REDIS_URL="redis://localhost:6379/0",
+        JWT_SECRET="test-jwt-secret-at-least-32-chars-long",
+        ADMIN_SEED_EMAIL="admin@shoption.in",
+        ADMIN_SEED_PASSWORD="strongpassword123",
+        DATA_ENCRYPTION_KEYS=_KEY_A,
+        AUDIO_ENCRYPTION_KEY=_KEY_B,
+        LLM_PROVIDER="gemini",
+        LLM_MODEL="gemini-2.5-flash",
+        GEMINI_API_KEY="gemini-replace-me",
+    )
+    ok_placeholder, msg_placeholder = run_llm_check(settings=gem_placeholder)
+    assert ok_placeholder is False
+    assert "gemini" in msg_placeholder
+
+    gem_secret = "AIzaSecretGeminiKey99999"
+    gem_settings = Settings(
+        _env_file=None,
+        APP_ENV="test",
+        DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
+        REDIS_URL="redis://localhost:6379/0",
+        JWT_SECRET="test-jwt-secret-at-least-32-chars-long",
+        ADMIN_SEED_EMAIL="admin@shoption.in",
+        ADMIN_SEED_PASSWORD="strongpassword123",
+        DATA_ENCRYPTION_KEYS=_KEY_A,
+        AUDIO_ENCRYPTION_KEY=_KEY_B,
+        LLM_PROVIDER="gemini",
+        LLM_MODEL="gemini-2.5-flash",
+        GEMINI_API_KEY=gem_secret,
+    )
+    ok_gem, msg_gem = run_llm_check(
+        settings=gem_settings,
+        adapter=_FailingAdapter(LLMAuthError(f"Invalid key {gem_secret}")),
+    )
+    assert ok_gem is False
+    assert gem_secret not in msg_gem
+    assert "[REDACTED_SECRET]" in msg_gem

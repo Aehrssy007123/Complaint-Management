@@ -12,6 +12,8 @@ from app.adapters.llm.base import (
     LLMRateLimitError,
     LLMTimeoutError,
 )
+from app.adapters.llm.gemini import GeminiLLMAdapter
+from app.adapters.llm.mock import MockLLMAdapter
 from app.adapters.llm.openai import OpenAILLMAdapter
 from app.core.config import Settings
 
@@ -30,11 +32,20 @@ def create_llm_adapter(settings: Settings) -> LLMAdapter:
             model_name=settings.LLM_MODEL,
             timeout_seconds=settings.LLM_TIMEOUT_SECONDS,
         )
+    if settings.LLM_PROVIDER == "gemini":
+        return GeminiLLMAdapter(
+            api_key=settings.GEMINI_API_KEY,
+            model_name=settings.LLM_MODEL,
+            timeout_seconds=settings.LLM_TIMEOUT_SECONDS,
+        )
+    if settings.LLM_PROVIDER == "mock":
+        return MockLLMAdapter(model_name=settings.LLM_MODEL)
     raise LLMError(f"Unsupported LLM_PROVIDER: {settings.LLM_PROVIDER}")
 
 
 __all__ = [
     "AnthropicLLMAdapter",
+    "GeminiLLMAdapter",
     "LLMAdapter",
     "LLMAuthError",
     "LLMCompletionResult",
@@ -42,6 +53,7 @@ __all__ = [
     "LLMModelNotFoundError",
     "LLMRateLimitError",
     "LLMTimeoutError",
+    "MockLLMAdapter",
     "OpenAILLMAdapter",
     "create_llm_adapter",
 ]
