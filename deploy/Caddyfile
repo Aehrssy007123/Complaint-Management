@@ -1,0 +1,15 @@
+{$DOMAIN:localhost} {
+    encode gzip
+
+    # Forward API and SSE endpoints to FastAPI (flush_interval -1 keeps SSE streaming unbuffered)
+    handle /api/* {
+        reverse_proxy api:8000 {
+            flush_interval -1
+        }
+    }
+
+    # Forward all other routes to Next.js
+    handle {
+        reverse_proxy web:3000
+    }
+}

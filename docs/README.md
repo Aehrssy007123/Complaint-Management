@@ -19,3 +19,4 @@ Welcome to the engineering and operations documentation for the **Shoption Compl
   - [OpenAPI Specification](api/openapi.json)
 - **Guides**
   - [Environment Configuration Reference](guides/environment.md) _(generated from `.env.example`)_
+  - [VPS Deployment Guide (Docker Compose + Caddy)](guides/deployment.md)
