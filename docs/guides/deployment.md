@@ -1,13 +1,26 @@
-# VPS Deployment Guide (Docker Compose + Caddy HTTPS)
+# Free & Simple Deployment Guide (Docker Compose + Caddy)
 
-Deploy the full **Shoption AI-Powered Complaint Management Portal** (`postgres`, `redis`, `api`, `worker`, `web`, and `caddy` for automatic HTTPS) on a single Linux VPS (Ubuntu 22.04/24.04 or Debian).
+Deploy the full **Shoption AI-Powered Complaint Management Portal** (`postgres`, `redis`, `api`, `worker`, `web`, and `caddy`) for **$0**.
 
-## 1. Server Requirements
+> **Why not Render/Fly 512 MB free tiers?** The `worker` runs local `faster-whisper` + `sentence-transformers` (PyTorch), which needs **2–4 GB RAM**. Use either a free **Cloudflare Tunnel** on your PC or **Oracle Cloud Always Free VM** (24 GB RAM, $0/month).
 
-- **CPU / RAM:** Minimum 2 vCPU, **4 GB RAM** recommended (for local `faster-whisper` and `sentence-transformers` models inside `worker`).
-- **Disk:** 20+ GB SSD.
-- **Firewall:** Allow TCP ports `22` (SSH), `80` (HTTP), and `443` (HTTPS). Keep `5432` and `6379` closed (not exposed in `docker-compose.prod.yml`).
-- **DNS:** Point your domain (e.g. `complaints.yourdomain.com`) `A` record to the VPS public IP before starting Caddy so Let's Encrypt can issue a TLS certificate.
+## Option A: Instant Free Public URL from Your PC (Simplest)
+
+1. Open **Docker Desktop** and start the local stack:
+   ```powershell
+   docker compose up -d --wait
+   ```
+2. Install [Cloudflare `cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) and expose Caddy/the app with one command (no account or domain required):
+   ```powershell
+   cloudflared tunnel --url http://localhost:3000
+   ```
+   *(If sharing outside your PC, set `NEXT_PUBLIC_API_URL=/api/v1` and run `docker compose -f docker-compose.prod.yml up -d --build --wait` with `DOMAIN=:80`, then tunnel `http://localhost:80` so both Web and `/api/v1` share the same HTTPS tunnel URL.)*
+
+## Option B: Always-On $0 Cloud VPS (Oracle Cloud Always Free)
+
+1. Create an **Oracle Cloud Always Free** Ampere A1 Ubuntu VM (up to 4 OCPUs, 24 GB RAM, $0/month).
+2. Open ingress ports `80` and `443` in the VM's security list/firewall.
+3. No custom domain? Use `<YOUR_VPS_IP>.sslip.io` as `DOMAIN` for automatic free HTTPS via Caddy.
 
 ## 2. Clone & Configure `.env`
 
